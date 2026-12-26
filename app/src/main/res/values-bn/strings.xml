@@ -1,0 +1,151 @@
+<resources>
+    <string name="app_name">স্মার্ট কমার্স ম্যানেজার</string>
+    <string name="app_tagline">মাল্টি-টেন্যান্ট ব্যবসা পরিচালনা প্ল্যাটফর্ম</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_products">পণ্য</string>
+    <string name="nav_pos">পিওএস</string>
+    <string name="nav_reports">রিপোর্ট</string>
+    <string name="nav_more">আরও</string>
+
+    <!-- Common Actions & States -->
+    <string name="action_retry">আবার চেষ্টা করুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_confirm">নিশ্চিত করুন</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_sign_out">সাইন আউট</string>
+    <string name="action_switch_business">ব্যবসা পরিবর্তন</string>
+    <string name="action_language_toggle">ভাষা</string>
+    <string name="action_theme_toggle">থিম</string>
+    <string name="action_search">মডিউল বা কাজ খুঁজুন</string>
+    <string name="loading_workspace">ওয়ার্কস্পেস লোড হচ্ছে…</string>
+
+    <!-- Languages & Themes -->
+    <string name="language_english">English</string>
+    <string name="language_bengali">বাংলা</string>
+    <string name="theme_system">সিস্টেম</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_dark">ডার্ক</string>
+
+    <!-- Authentication -->
+    <string name="auth_welcome_title">আপনার ওয়ার্কস্পেসে সাইন ইন করুন</string>
+    <string name="auth_welcome_subtitle">Sanctum অথেনটিকেশন সহ আপনার Laravel 13 স্মার্ট কমার্স ব্যাকএন্ডের সাথে নিরাপদে সংযুক্ত হন।</string>
+    <string name="auth_email_label">অফিসিয়াল ইমেইল</string>
+    <string name="auth_email_placeholder">owner@business.com</string>
+    <string name="auth_password_label">পাসওয়ার্ড</string>
+    <string name="auth_password_placeholder">আপনার পাসওয়ার্ড লিখুন</string>
+    <string name="auth_show_password">পাসওয়ার্ড দেখান</string>
+    <string name="auth_hide_password">পাসওয়ার্ড লুকান</string>
+    <string name="auth_sign_in_button">সাইন ইন করুন</string>
+    <string name="auth_signing_in">সাইন ইন হচ্ছে…</string>
+    <string name="auth_prototype_button">ইউআই প্রোটোটাইপ দেখুন (নমুনা ডেটা)</string>
+    <string name="auth_prototype_disclaimer">স্টেজ ১ প্রোটোটাইপ মোডে আপনার Laravel 13 API ডকুমেন্টেশন পাওয়ার আগে স্পষ্টভাবে চিহ্নিত নমুনা ওয়ার্কস্পেস দেখানো হয়। প্রোডাকশন API ফ্লোতে কোনো মক ডেটা ব্যবহৃত হয় না।</string>
+    <string name="auth_backend_pending_title">Laravel 13 API কন্ট্রাক্ট অপেক্ষমাণ</string>
+    <string name="auth_backend_pending_body">কোনো এন্ডপয়েন্ট কল্পনা করা হয়নি। লাইভ Sanctum সাইন-ইন চালু করতে আপনার Laravel 13 API ডকুমেন্টেশন এবং HTTPS বেস ইউআরএল শেয়ার করুন।</string>
+    <string name="auth_session_expired_banner">আপনার সেশনের মেয়াদ শেষ হয়েছে। চালিয়ে যেতে আবার সাইন ইন করুন।</string>
+    <string name="auth_error_email_required">ইমেইল ঠিকানা প্রয়োজন।</string>
+    <string name="auth_error_email_invalid">একটি বৈধ ইমেইল ঠিকানা লিখুন।</string>
+    <string name="auth_error_password_required">পাসওয়ার্ড প্রয়োজন।</string>
+    <string name="auth_error_password_short">পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।</string>
+
+    <!-- Business & Branch Switcher -->
+    <string name="business_switcher_title">সক্রিয় ব্যবসা ও শাখা</string>
+    <string name="business_switcher_subtitle">ব্যবসা পরিবর্তন করলে লোকাল ক্যাশ মুছে ফেলা হয় এবং নতুন X-Business-ID অনুযায়ী ডেটা লোড হয়।</string>
+    <string name="business_select_prompt">ব্যবসা নির্বাচন করুন</string>
+    <string name="branch_select_prompt">শাখা নির্বাচন করুন</string>
+    <string name="all_branches_label">সব শাখা</string>
+    <string name="business_switch_confirm_title">সক্রিয় ব্যবসা পরিবর্তন করবেন?</string>
+    <string name="business_switch_confirm_body">%1$s-এ পরিবর্তন করলে আগের ব্যবসার সমস্ত ক্যাশ করা ডেটা মুছে যাবে যাতে এক ব্যবসার তথ্য অন্য ব্যবসায় না দেখায়।</string>
+    <string name="active_badge">সক্রিয়</string>
+    <string name="prototype_badge">প্রোটোটাইপ ডেটা · Laravel API অপেক্ষমাণ</string>
+    <string name="live_api_badge">Laravel 13 HTTPS সংযুক্ত</string>
+
+    <!-- Shell Screens -->
+    <string name="home_greeting">ওয়ার্কস্পেস সারসংক্ষেপ</string>
+    <string name="home_stage1_banner_title">স্টেজ ১ ফাউন্ডেশন প্রস্তুত</string>
+    <string name="home_stage1_banner_body">AndroidKeyStore টোকেন ভল্ট, HTTPS নেটওয়ার্ক পাইপলাইন, Room টেন্যান্ট ক্যাশ, বাংলা/ইংরেজি ভাষা পরিবর্তন এবং ২৯-মডিউল নেভিগেশন সক্রিয় রয়েছে।</string>
+    <string name="home_security_card_title">নিরাপত্তা ও টেন্যান্ট বিচ্ছিন্নতা</string>
+    <string name="home_quick_actions_title">দ্রুত কাজ</string>
+    <string name="home_architecture_status_title">ব্যাকএন্ড প্রস্তুতি তালিকা</string>
+
+    <string name="products_empty_title">পণ্য ও ইনভেন্টরি (স্টেজ ৩)</string>
+    <string name="products_empty_body">API ডকুমেন্টেশন পাওয়ার পর পণ্য ক্যাটালগ, ক্যাটাগরি, ব্র্যান্ড, স্টক ট্রান্সফার এবং অ্যাডজাস্টমেন্ট সরাসরি Laravel 13 এন্ডপয়েন্টের সাথে যুক্ত হবে।</string>
+
+    <string name="pos_online_only_badge">অনলাইন-শুধু পিওএস · সার্ভার নিশ্চিতকৃত</string>
+    <string name="pos_empty_title">পয়েন্ট অব সেল টার্মিনাল (স্টেজ ৪)</string>
+    <string name="pos_empty_body">চেকআউটের জন্য Idempotency-Key সুরক্ষাসহ লাইভ Laravel সার্ভার নিশ্চিতকরণ প্রয়োজন। অফলাইন স্টক প্রাপ্যতা কখনোই নিশ্চিত ধরা হয় না।</string>
+
+    <string name="reports_empty_title">রিপোর্ট ও অ্যানালিটিক্স (স্টেজ ৮)</string>
+    <string name="reports_empty_body">বিক্রয়, ইনভেন্টরি মূল্যায়ন, ট্যাক্স, লাভ-ক্ষতি এবং এইচআর রিপোর্ট সরাসরি ব্যাকএন্ড থেকে লাইভ প্রদর্শিত হবে।</string>
+
+    <string name="more_title">সকল ব্যবসায়িক মডিউল</string>
+    <string name="more_subtitle">ব্যাকএন্ড রোল পারমিশন ও সাবস্ক্রিপশন অনুযায়ী মডিউলগুলো ফিল্টার করা হয়েছে।</string>
+    <string name="more_preferences_title">অ্যাপ পছন্দসমূহ</string>
+    <string name="more_sign_out_confirm_title">ওয়ার্কস্পেস থেকে সাইন আউট করবেন?</string>
+    <string name="more_sign_out_confirm_body">আপনার এনক্রিপ্টেড Sanctum টোকেন এবং সমস্ত লোকাল ক্যাশ এই ডিভাইস থেকে স্থায়ীভাবে মুছে ফেলা হবে।</string>
+
+    <!-- Module Categories -->
+    <string name="cat_core_workspace">মূল ওয়ার্কস্পেস</string>
+    <string name="cat_catalog_inventory">পণ্য ও ইনভেন্টরি</string>
+    <string name="cat_sales_pos">বিক্রয় ও পিওএস</string>
+    <string name="cat_purchasing">ক্রয় ও সরবরাহ</string>
+    <string name="cat_parties">ক্রেতা ও সরবরাহকারী</string>
+    <string name="cat_finance">হিসাব ও অর্থায়ন</string>
+    <string name="cat_hr_payroll">এইচআর ও বেতন</string>
+    <string name="cat_admin_settings">প্রশাসন ও অ্যাকাউন্ট</string>
+
+    <!-- 29 Modules -->
+    <string name="mod_authentication">অথেনটিকেশন</string>
+    <string name="mod_business_management">ব্যবসা পরিচালনা</string>
+    <string name="mod_branch_management">শাখা পরিচালনা</string>
+    <string name="mod_dashboard">ড্যাশবোর্ড</string>
+    <string name="mod_products">পণ্যসমূহ</string>
+    <string name="mod_categories_brands">ক্যাটাগরি ও ব্র্যান্ড</string>
+    <string name="mod_inventory">ইনভেন্টরি</string>
+    <string name="mod_stock_transfer">স্টক ট্রান্সফার</string>
+    <string name="mod_stock_adjustment">স্টক অ্যাডজাস্টমেন্ট</string>
+    <string name="mod_pos">পিওএস টার্মিনাল</string>
+    <string name="mod_sales">বিক্রয়</string>
+    <string name="mod_invoices">ইনভয়েস</string>
+    <string name="mod_sales_returns">বিক্রয় রিটার্ন</string>
+    <string name="mod_purchases">ক্রয়</string>
+    <string name="mod_purchase_returns">ক্রয় রিটার্ন</string>
+    <string name="mod_customers">ক্রেতা</string>
+    <string name="mod_suppliers">সরবরাহকারী</string>
+    <string name="mod_accounting">অ্যাকাউন্টিং</string>
+    <string name="mod_cash_bank">ক্যাশ ও ব্যাংক</string>
+    <string name="mod_expenses_income">আয় ও ব্যয়</string>
+    <string name="mod_hr_employees">কর্মী ও এইচআর</string>
+    <string name="mod_attendance">উপস্থিতি</string>
+    <string name="mod_leave_management">ছুটি ব্যবস্থাপনা</string>
+    <string name="mod_payroll">বেতন ব্যবস্থাপনা</string>
+    <string name="mod_reports_analytics">রিপোর্ট ও অ্যানালিটিক্স</string>
+    <string name="mod_notifications">নোটিফিকেশন</string>
+    <string name="mod_subscription_billing">সাবস্ক্রিপশন ও বিলিং</string>
+    <string name="mod_business_settings">ব্যবসার সেটিংস</string>
+    <string name="mod_user_profile">ব্যবহারকারীর প্রোফাইল</string>
+
+    <!-- Stage Badges -->
+    <string name="stage_ready">স্টেজ ১ সক্রিয়</string>
+    <string name="stage_scheduled">নির্ধারিত: স্টেজ %1$d</string>
+    <string name="module_detail_awaiting_api">Laravel 13 API কন্ট্রাক্ট অপেক্ষমাণ</string>
+    <string name="module_detail_rule_source_of_truth">ব্যাকএন্ডই একমাত্র নির্ভরযোগ্য উৎস। ক্লায়েন্ট কখনোই চূড়ান্ত ব্যালেন্স গণনা করে না বা পারমিশন এড়িয়ে যায় না।</string>
+    <string name="cd_back">পিছনে যান</string>
+    <string name="cd_hero_illustration">স্মার্ট কমার্স ওয়ার্কস্পেস ইলাস্ট্রেশন</string>
+    <string name="cd_business_icon">সক্রিয় ব্যবসা ওয়ার্কস্পেস</string>
+    <string name="cd_branch_icon">সক্রিয় শাখা</string>
+    <string name="cd_security_shield">নিরাপত্তা যাচাইকৃত</string>
+
+    <!-- Error Taxonomy Messages -->
+    <string name="error_unauthorized">সেশনের মেয়াদ শেষ বা লগইন তথ্য সঠিক নয় (৪০১)।</string>
+    <string name="error_forbidden">এই কাজের জন্য আপনার অনুমতি নেই (৪০৩)।</string>
+    <string name="error_subscription_limit">আপনার বর্তমান সাবস্ক্রিপশন সীমা পূর্ণ হয়েছে (৪০৩)।</string>
+    <string name="error_not_found">অনুরোধ করা তথ্য পাওয়া যায়নি (৪০৪)।</string>
+    <string name="error_validation">অনুগ্রহ করে চিহ্নিত ভ্যালিডেশন ত্রুটিগুলো ঠিক করুন (৪২২)।</string>
+    <string name="error_rate_limited">অতিরিক্ত অনুরোধ পাঠানো হয়েছে। %1$d সেকেন্ড পর আবার চেষ্টা করুন (৪২৯)।</string>
+    <string name="error_server">সার্ভারে ত্রুটি দেখা দিয়েছে (৫০০)। অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।</string>
+    <string name="error_network">সার্ভারের সাথে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
+    <string name="error_uncertain_outcome">নিশ্চিতকরণের আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করার আগে লেনদেনের অবস্থা যাচাই করুন।</string>
+    <string name="error_backend_unconfigured">Laravel 13 API বেস ইউআরএল এবং এন্ডপয়েন্ট কন্ট্রাক্ট এখনো কনফিগার করা হয়নি।</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Smart Commerce Manager",
+  "description": "Multi-tenant SaaS business management Android application for retail, wholesale, e-commerce, grocery, trading, and service businesses integrated with a Laravel 13 REST API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

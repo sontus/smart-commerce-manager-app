@@ -1,0 +1,139 @@
+package com.example.feature.shell.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.core.common.AppLanguage
+import com.example.core.common.ThemeMode
+import com.example.core.datastore.AppPreferences
+import com.example.core.datastore.AppPreferencesRepository
+import com.example.core.network.ApiConfig
+import com.example.core.network.TenantContextProvider
+import com.example.core.security.SessionEvent
+import com.example.core.security.SessionExpiryBus
+import com.example.feature.auth.domain.AuthRepository
+import com.example.feature.auth.domain.AuthSessionState
+import com.example.feature.business.domain.ActiveTenantContext
+import com.example.feature.business.domain.BranchSummary
+import com.example.feature.business.domain.BusinessRepository
+import com.example.feature.business.domain.BusinessSummary
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class WorkspaceUiState(
+    val sessionState: AuthSessionState = AuthSessionState.Checking,
+    val preferences: AppPreferences = AppPreferences(),
+    val businesses: List<BusinessSummary> = emptyList(),
+    val branches: List<BranchSummary> = emptyList(),
+    val activeTenant: ActiveTenantContext = ActiveTenantContext(),
+    val isBackendConfigured: Boolean = false,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class WorkspaceViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val businessRepository: BusinessRepository,
+    private val preferencesRepository: AppPreferencesRepository,
+    private val tenantContextProvider: TenantContextProvider,
+    private val sessionExpiryBus: SessionExpiryBus,
+    private val apiConfig: ApiConfig,
+) : ViewModel() {
+
+    private val branchesFlow = preferencesRepository.preferencesFlow.flatMapLatest { prefs ->
+        val businessId = prefs.activeBusinessId
+        if (businessId.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            businessRepository.observeBranches(businessId)
+        }
+    }
+
+    val uiState: StateFlow<WorkspaceUiState> = combine(
+        authRepository.sessionState,
+        preferencesRepository.preferencesFlow,
+        businessRepository.observeBusinesses(),
+        branchesFlow,
+    ) { session, prefs, businesses, branches ->
+        val activeBusiness = businesses.firstOrNull { it.id == prefs.activeBusinessId }
+            ?: businesses.firstOrNull()
+        val activeBranch = branches.firstOrNull { it.id == prefs.activeBranchId }
+        val isPrototype = (session as? AuthSessionState.Authenticated)?.isPrototypeSession == true
+
+        WorkspaceUiState(
+            sessionState = session,
+            preferences = prefs,
+            businesses = businesses,
+            branches = branches,
+            activeTenant = ActiveTenantContext(
+                business = activeBusiness,
+                branch = activeBranch,
+                isPrototypeSession = isPrototype,
+            ),
+            isBackendConfigured = apiConfig.isConfigured,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = WorkspaceUiState(isBackendConfigured = apiConfig.isConfigured),
+    )
+
+    init {
+        viewModelScope.launch {
+            authRepository.restoreSession()
+        }
+        viewModelScope.launch {
+            sessionExpiryBus.events.collect { event ->
+                if (event is SessionEvent.Expired) {
+                    authRepository.handleSessionExpired()
+                }
+            }
+        }
+    }
+
+    fun selectLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            tenantContextProvider.updateLanguage(language)
+            preferencesRepository.setLanguage(language)
+        }
+    }
+
+    fun selectThemeMode(themeMode: ThemeMode) {
+        viewModelScope.launch {
+            preferencesRepository.setThemeMode(themeMode)
+        }
+    }
+
+    fun toggleLightDarkTheme() {
+        val next = when (uiState.value.preferences.themeMode) {
+            ThemeMode.DARK -> ThemeMode.LIGHT
+            ThemeMode.LIGHT, ThemeMode.SYSTEM -> ThemeMode.DARK
+        }
+        selectThemeMode(next)
+    }
+
+    fun switchBusiness(businessId: String) {
+        viewModelScope.launch {
+            businessRepository.switchBusiness(businessId)
+        }
+    }
+
+    fun switchBranch(branchId: String?) {
+        viewModelScope.launch {
+            businessRepository.switchBranch(branchId)
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            authRepository.signOut()
+        }
+    }
+}
