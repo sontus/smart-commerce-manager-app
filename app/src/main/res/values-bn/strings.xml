@@ -168,4 +168,54 @@
     <string name="home_recent_activity_title">ওয়ার্কস্পেস কার্যকলাপ প্রিভিউ</string>
     <string name="snackbar_business_switched">সক্রিয় ব্যবসা পরিবর্তন এবং লোকাল ক্যাশ রিফ্রেশ হয়েছে।</string>
     <string name="snackbar_branch_switched">সক্রিয় শাখা ফিল্টার আপডেট হয়েছে।</string>
+
+    <!-- Step 04 Multi-Tenant Business, Branch, Members, Invitations & RBAC -->
+    <string name="action_create">তৈরি করুন</string>
+    <string name="action_save">সংরক্ষণ করুন</string>
+    <string name="action_create_business">ব্যবসা তৈরি করুন</string>
+    <string name="action_accept_invite">আমন্ত্রণ গ্রহণ</string>
+    <string name="action_manage_business">ব্যবসা ও টিম</string>
+    <string name="action_manage_branches">শাখাসমূহ</string>
+    <string name="action_add_branch">শাখা যোগ করুন</string>
+    <string name="action_edit_branch">শাখা সম্পাদনা</string>
+    <string name="action_invite_member">সদস্য আমন্ত্রণ</string>
+    <string name="action_send_invite">আমন্ত্রণ পাঠান</string>
+    <string name="action_edit_member">সদস্য সম্পাদনা</string>
+    <string name="action_remove_member">সদস্য অপসারণ</string>
+    <string name="action_clear_member_role">রোল সরান</string>
+    <string name="action_cancel_invitation">আমন্ত্রণ বাতিল</string>
+    <string name="action_create_role">নতুন রোল</string>
+    <string name="action_edit_role">রোল সম্পাদনা</string>
+    <string name="action_delete_role">রোল মুছুন</string>
+    <string name="action_sync_templates">টেমপ্লেট সিঙ্ক</string>
+
+    <string name="business_tab_profile">প্রোফাইল</string>
+    <string name="business_tab_members">সদস্যবৃন্দ</string>
+    <string name="business_tab_invitations">আমন্ত্রণসমূহ</string>
+    <string name="business_tab_roles">রোল ও অনুমতি</string>
+
+    <string name="field_business_name">ব্যবসার নাম</string>
+    <string name="field_business_type">ব্যবসার ধরন</string>
+    <string name="field_currency">মুদ্রা</string>
+    <string name="field_initial_branch_name">প্রাথমিক শাখার নাম</string>
+    <string name="field_branch_name">শাখার নাম</string>
+    <string name="field_branch_code">শাখা কোড (যেমন DHK-03)</string>
+    <string name="field_invitation_token">আমন্ত্রণ টোকেন</string>
+    <string name="field_select_role">রোল নির্ধারণ করুন</string>
+    <string name="field_role_name">রোলের নাম</string>
+    <string name="field_role_permissions">অনুমতিসমূহ (কমা দিয়ে আলাদা করুন)</string>
+
+    <string name="invite_accept_description">বিদ্যমান ব্যবসার ওয়ার্কস্পেসে যোগ দিতে আপনার ইমেইলে প্রাপ্ত আমন্ত্রণ টোকেনটি লিখুন।</string>
+    <string name="switcher_search_placeholder">ব্যবসা বা শাখা খুঁজুন</string>
+    <string name="branch_search_placeholder">নাম, কোড বা ঠিকানা দিয়ে শাখা খুঁজুন</string>
+    <string name="branches_empty_title">কোনো শাখা পাওয়া যায়নি</string>
+    <string name="branches_empty_body">স্টক, পিওএস টার্মিনাল এবং শাখাভিত্তিক রিপোর্ট পরিচালনা করতে আপনার প্রথম শাখা তৈরি করুন।</string>
+    <string name="members_empty_title">কোনো টিম সদস্য নেই</string>
+    <string name="members_empty_body">রোল ও শাখার অনুমতি নির্ধারণ করতে আমন্ত্রণ ট্যাব থেকে কর্মীদের আমন্ত্রণ জানান।</string>
+    <string name="invitations_empty_title">কোনো অপেক্ষমাণ আমন্ত্রণ নেই</string>
+    <string name="invitations_empty_body">ম্যানেজার, ক্যাশিয়ার বা অ্যাকাউন্ট্যান্ট যুক্ত করতে ইমেইল আমন্ত্রণ পাঠান।</string>
+    <string name="roles_empty_title">কোনো রোল কনফিগার করা নেই</string>
+    <string name="roles_empty_body">ডিফল্ট রোল টেমপ্লেট সিঙ্ক করুন অথবা আপনার টিমের জন্য কাস্টম রোল তৈরি করুন।</string>
+    <string name="rbac_effective_permissions_title">আপনার কার্যকর অনুমতিসমূহ</string>
+    <string name="rbac_effective_permissions_subtitle">/business/permissions/summary থেকে লাইভ সিঙ্ককৃত</string>
 </resources>

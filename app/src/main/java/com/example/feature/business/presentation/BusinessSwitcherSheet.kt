@@ -15,10 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -36,6 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ScmConfirmDialog
+import com.example.core.designsystem.ScmSearchBar
+import com.example.core.designsystem.ScmSecondaryButton
 import com.example.core.designsystem.ScmSpacing
 import com.example.core.designsystem.ScmStatusChip
 import com.example.core.designsystem.StatusTone
@@ -53,9 +57,24 @@ fun BusinessSwitcherSheet(
     onSwitchBusiness: (String) -> Unit,
     onSwitchBranch: (String?) -> Unit,
     onDismiss: () -> Unit,
+    isSwitching: Boolean = false,
+    onManageBusiness: (() -> Unit)? = null,
+    onManageBranches: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var pendingBusinessSwitch by remember { mutableStateOf<BusinessSummary?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filteredBusinesses = remember(businesses, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) businesses else businesses.filter { it.name.contains(q, ignoreCase = true) }
+    }
+    val filteredBranches = remember(branches, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) branches else branches.filter {
+            it.name.contains(q, ignoreCase = true) || it.code.contains(q, ignoreCase = true)
+        }
+    }
 
     pendingBusinessSwitch?.let { target ->
         ScmConfirmDialog(
@@ -83,6 +102,10 @@ fun BusinessSwitcherSheet(
                 .padding(bottom = ScmSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (isSwitching) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
             Text(
                 text = stringResource(R.string.business_switcher_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -94,17 +117,26 @@ fun BusinessSwitcherSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            if (businesses.size > 3 || branches.size > 4) {
+                ScmSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    placeholder = stringResource(R.string.switcher_search_placeholder),
+                    modifier = Modifier.testTag("switcher_search_bar"),
+                )
+            }
+
             Text(
                 text = stringResource(R.string.business_select_prompt),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
 
-            businesses.forEach { business ->
+            filteredBusinesses.forEach { business ->
                 val isSelected = business.id == activeBusinessId
                 Surface(
                     onClick = {
-                        if (!isSelected) {
+                        if (!isSelected && !isSwitching) {
                             pendingBusinessSwitch = business
                         }
                     },
@@ -173,7 +205,6 @@ fun BusinessSwitcherSheet(
                     color = MaterialTheme.colorScheme.primary,
                 )
 
-                // All Branches option
                 BranchOptionRow(
                     title = stringResource(R.string.all_branches_label),
                     subtitle = "X-Business-ID scope",
@@ -185,7 +216,7 @@ fun BusinessSwitcherSheet(
                     },
                 )
 
-                branches.forEach { branch ->
+                filteredBranches.forEach { branch ->
                     BranchOptionRow(
                         title = branch.name,
                         subtitle = "${branch.code} · ${branch.city}",
@@ -196,6 +227,36 @@ fun BusinessSwitcherSheet(
                             onDismiss()
                         },
                     )
+                }
+            }
+
+            if (onManageBusiness != null || onManageBranches != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    onManageBusiness?.let { action ->
+                        ScmSecondaryButton(
+                            text = stringResource(R.string.action_manage_business),
+                            leadingIcon = Icons.Rounded.Settings,
+                            onClick = action,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("switcher_manage_business_button"),
+                        )
+                    }
+                    onManageBranches?.let { action ->
+                        ScmSecondaryButton(
+                            text = stringResource(R.string.action_manage_branches),
+                            leadingIcon = Icons.Rounded.Storefront,
+                            onClick = action,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("switcher_manage_branches_button"),
+                        )
+                    }
                 }
             }
         }

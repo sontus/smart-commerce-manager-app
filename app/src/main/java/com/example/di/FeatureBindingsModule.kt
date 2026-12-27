@@ -24,6 +24,12 @@ abstract class FeatureBindingsModule {
 
     @Binds
     @Singleton
+    abstract fun bindBusinessRbacRepository(
+        impl: com.example.feature.business.data.BusinessRbacRepositoryImpl,
+    ): com.example.feature.business.domain.BusinessRbacRepository
+
+    @Binds
+    @Singleton
     abstract fun bindDashboardRepository(
         impl: com.example.feature.dashboard.data.DashboardRepositoryImpl,
     ): com.example.feature.dashboard.domain.DashboardRepository

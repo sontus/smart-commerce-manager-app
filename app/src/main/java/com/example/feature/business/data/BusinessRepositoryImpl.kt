@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,6 +43,8 @@ class BusinessRepositoryImpl @Inject constructor(
     private val businessApiService: BusinessApiService,
     private val safeApiExecutor: SafeApiExecutor,
 ) : BusinessRepository {
+
+    private val switchMutex = Mutex()
 
     private val _activePermissions = MutableStateFlow<Set<String>>(emptySet())
     override val activePermissionsFlow: StateFlow<Set<String>> = _activePermissions.asStateFlow()
@@ -97,40 +101,47 @@ class BusinessRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun switchBusiness(businessId: String): AppResult<Unit> {
+    override suspend fun switchBusiness(businessId: String): AppResult<Unit> = switchMutex.withLock {
+        val trimmedId = businessId.trim()
+        if (trimmedId.isBlank()) {
+            return@withLock AppResult.Error(ApiError.Validation("Invalid business identifier."))
+        }
+
         val currentBusinessId = tenantContextProvider.current().businessId
-        val isPrototypeBusiness = businessId.startsWith("proto_")
+        val isPrototypeBusiness = trimmedId.startsWith("proto_")
 
         if (!isPrototypeBusiness && apiConfig.isConfigured) {
             val serverSwitch = safeApiExecutor.execute {
-                businessApiService.switchBusiness(businessId)
+                businessApiService.switchBusiness(trimmedId)
             }
-            if (serverSwitch is AppResult.Error && serverSwitch.error is ApiError.Unauthorized) {
-                return serverSwitch
+            if (serverSwitch is AppResult.Error) {
+                return@withLock serverSwitch
             }
         }
 
-        if (currentBusinessId != businessId) {
-            // Mandatory cross-tenant isolation: atomically purge all operational caches from previous business
+        if (currentBusinessId != trimmedId) {
+            // Mandatory cross-tenant isolation: immediately clear previous permissions & operational caches
+            _activePermissions.value = emptySet()
+            _activeRole.value = null
             tenantCacheCleaner.clearBusinessScopedOperationalData()
         }
 
-        tenantContextProvider.updateTenant(businessId = businessId, branchId = null)
+        tenantContextProvider.updateTenant(businessId = trimmedId, branchId = null)
 
         if (!isPrototypeBusiness && apiConfig.isConfigured) {
             refreshBranches()
             refreshPermissionsSummary()
         }
 
-        val branches = businessCacheDao.observeBranchesForBusiness(businessId).first()
+        val branches = businessCacheDao.observeBranchesForBusiness(trimmedId).first()
         val defaultBranchId = branches.firstOrNull { it.isDefault }?.id ?: branches.firstOrNull()?.id
 
-        tenantContextProvider.updateTenant(businessId = businessId, branchId = defaultBranchId)
+        tenantContextProvider.updateTenant(businessId = trimmedId, branchId = defaultBranchId)
         preferencesRepository.setActiveBusinessAndBranch(
-            businessId = businessId,
+            businessId = trimmedId,
             branchId = defaultBranchId,
         )
-        return AppResult.Success(Unit)
+        AppResult.Success(Unit)
     }
 
     override suspend fun switchBranch(branchId: String?): AppResult<Unit> {
@@ -138,10 +149,20 @@ class BusinessRepositoryImpl @Inject constructor(
             ?: preferencesRepository.preferencesFlow.first().activeBusinessId
             ?: return AppResult.Error(ApiError.Validation("No active business selected."))
 
-        tenantContextProvider.updateTenant(businessId = activeBusinessId, branchId = branchId)
+        val normalizedBranchId = branchId?.trim()?.takeIf { it.isNotEmpty() }
+        if (normalizedBranchId != null) {
+            val knownBranches = businessCacheDao.observeBranchesForBusiness(activeBusinessId).first()
+            if (knownBranches.isNotEmpty() && knownBranches.none { it.id == normalizedBranchId }) {
+                return AppResult.Error(
+                    ApiError.Forbidden("Selected branch does not belong to the active business."),
+                )
+            }
+        }
+
+        tenantContextProvider.updateTenant(businessId = activeBusinessId, branchId = normalizedBranchId)
         preferencesRepository.setActiveBusinessAndBranch(
             businessId = activeBusinessId,
-            branchId = branchId,
+            branchId = normalizedBranchId,
         )
         return AppResult.Success(Unit)
     }
@@ -396,7 +417,7 @@ class BusinessRepositoryImpl @Inject constructor(
                     addAll(nestedList)
                 }
                 _activeRole.value = roleName
-                _activePermissions.value = if (combined.isEmpty()) setOf("*") else combined
+                _activePermissions.value = combined
                 AppResult.Success(_activePermissions.value)
             }
         }

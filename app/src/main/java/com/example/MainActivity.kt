@@ -48,6 +48,10 @@ class MainActivity : AppCompatActivity() {
                     onSwitchBusiness = workspaceViewModel::switchBusiness,
                     onSwitchBranch = workspaceViewModel::switchBranch,
                     onSignOut = workspaceViewModel::signOut,
+                    onRefreshBusinesses = workspaceViewModel::refreshBusinesses,
+                    onCreateBusiness = workspaceViewModel::createBusiness,
+                    onAcceptInvitation = workspaceViewModel::acceptInvitation,
+                    onClearTenantFeedback = workspaceViewModel::clearTenantFeedback,
                 )
             }
         }

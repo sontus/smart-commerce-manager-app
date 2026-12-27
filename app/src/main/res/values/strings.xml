@@ -168,4 +168,54 @@
     <string name="home_recent_activity_title">Workspace Activity Preview</string>
     <string name="snackbar_business_switched">Active business updated and local cache refreshed.</string>
     <string name="snackbar_branch_switched">Active branch filter updated.</string>
+
+    <!-- Step 04 Multi-Tenant Business, Branch, Members, Invitations & RBAC -->
+    <string name="action_create">Create</string>
+    <string name="action_save">Save</string>
+    <string name="action_create_business">Create Business</string>
+    <string name="action_accept_invite">Accept Invite</string>
+    <string name="action_manage_business">Business &amp; Team</string>
+    <string name="action_manage_branches">Branches</string>
+    <string name="action_add_branch">Add Branch</string>
+    <string name="action_edit_branch">Edit Branch</string>
+    <string name="action_invite_member">Invite Member</string>
+    <string name="action_send_invite">Send Invite</string>
+    <string name="action_edit_member">Edit Member</string>
+    <string name="action_remove_member">Remove Member</string>
+    <string name="action_clear_member_role">Remove Role</string>
+    <string name="action_cancel_invitation">Cancel Invitation</string>
+    <string name="action_create_role">New Role</string>
+    <string name="action_edit_role">Edit Role</string>
+    <string name="action_delete_role">Delete Role</string>
+    <string name="action_sync_templates">Sync Templates</string>
+
+    <string name="business_tab_profile">Profile</string>
+    <string name="business_tab_members">Members</string>
+    <string name="business_tab_invitations">Invitations</string>
+    <string name="business_tab_roles">Roles &amp; RBAC</string>
+
+    <string name="field_business_name">Business Name</string>
+    <string name="field_business_type">Business Type</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_initial_branch_name">Initial Branch Name</string>
+    <string name="field_branch_name">Branch Name</string>
+    <string name="field_branch_code">Branch Code (e.g. DHK-03)</string>
+    <string name="field_invitation_token">Invitation Token</string>
+    <string name="field_select_role">Assign Role</string>
+    <string name="field_role_name">Role Name</string>
+    <string name="field_role_permissions">Permissions (comma-separated)</string>
+
+    <string name="invite_accept_description">Paste the invitation token sent to your work email to join an existing business workspace.</string>
+    <string name="switcher_search_placeholder">Filter businesses or branches</string>
+    <string name="branch_search_placeholder">Search branches by name, code, or address</string>
+    <string name="branches_empty_title">No Branches Found</string>
+    <string name="branches_empty_body">Create your first branch to organize stock, POS terminals, and branch-level reports.</string>
+    <string name="members_empty_title">No Team Members Loaded</string>
+    <string name="members_empty_body">Invite staff members from the Invitations tab to assign roles and branch access.</string>
+    <string name="invitations_empty_title">No Pending Invitations</string>
+    <string name="invitations_empty_body">Send an email invitation to onboard managers, cashiers, or accountants into this business.</string>
+    <string name="roles_empty_title">No Roles Configured</string>
+    <string name="roles_empty_body">Sync default Laravel role templates or create custom RBAC roles for your team.</string>
+    <string name="rbac_effective_permissions_title">Your Effective Permissions</string>
+    <string name="rbac_effective_permissions_subtitle">Synced live from /business/permissions/summary</string>
 </resources>

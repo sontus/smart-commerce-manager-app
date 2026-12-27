@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,10 +16,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,13 +49,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.core.common.ApiError
 import com.example.core.common.AppResult
-import com.example.core.designsystem.ScmDataListItem
 import com.example.core.designsystem.ScmEmptyStateCard
 import com.example.core.designsystem.ScmErrorBanner
 import com.example.core.designsystem.ScmListSkeleton
 import com.example.core.designsystem.ScmPrimaryButton
+import com.example.core.designsystem.ScmSearchBar
 import com.example.core.designsystem.ScmSnackbarTone
 import com.example.core.designsystem.ScmSpacing
+import com.example.core.designsystem.ScmStatusChip
+import com.example.core.designsystem.ScmSurfaceCard
 import com.example.core.designsystem.ScmTextField
 import com.example.core.designsystem.StatusTone
 import com.example.feature.business.domain.BranchSummary
@@ -68,7 +76,9 @@ data class BranchManagementUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val branches: List<BranchSummary> = emptyList(),
+    val searchQuery: String = "",
     val error: ApiError? = null,
+    val fieldErrors: Map<String, List<String>> = emptyMap(),
 )
 
 @HiltViewModel
@@ -83,6 +93,10 @@ class BranchManagementViewModel @Inject constructor(
         refresh()
     }
 
+    fun onSearchQueryChanged(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
     fun refresh() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
@@ -95,28 +109,34 @@ class BranchManagementViewModel @Inject constructor(
 
     fun createBranch(input: UpsertBranchInput, onSuccess: (String) -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            _uiState.update { it.copy(isSubmitting = true, error = null, fieldErrors = emptyMap()) }
             when (val result = businessRepository.createBranch(input)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isSubmitting = false) }
                     refresh()
                     onSuccess("Branch ${result.data.name} created.")
                 }
-                is AppResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.error) }
+                is AppResult.Error -> {
+                    val fields = (result.error as? ApiError.Validation)?.fieldErrors.orEmpty()
+                    _uiState.update { it.copy(isSubmitting = false, error = result.error, fieldErrors = fields) }
+                }
             }
         }
     }
 
     fun updateBranch(branchId: String, input: UpsertBranchInput, onSuccess: (String) -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            _uiState.update { it.copy(isSubmitting = true, error = null, fieldErrors = emptyMap()) }
             when (val result = businessRepository.updateBranch(branchId, input)) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isSubmitting = false) }
                     refresh()
                     onSuccess("Branch ${result.data.name} updated.")
                 }
-                is AppResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.error) }
+                is AppResult.Error -> {
+                    val fields = (result.error as? ApiError.Validation)?.fieldErrors.orEmpty()
+                    _uiState.update { it.copy(isSubmitting = false, error = result.error, fieldErrors = fields) }
+                }
             }
         }
     }
@@ -135,9 +155,23 @@ fun BranchManagementScreen(
     var editingBranch by remember { mutableStateOf<BranchSummary?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
+    val filteredBranches = remember(state.branches, state.searchQuery) {
+        val q = state.searchQuery.trim()
+        if (q.isEmpty()) {
+            state.branches
+        } else {
+            state.branches.filter {
+                it.name.contains(q, ignoreCase = true) ||
+                    it.code.contains(q, ignoreCase = true) ||
+                    it.address.contains(q, ignoreCase = true)
+            }
+        }
+    }
+
     if (showCreateDialog || editingBranch != null) {
         BranchEditorDialog(
             initial = editingBranch,
+            fieldErrors = state.fieldErrors,
             onDismiss = {
                 showCreateDialog = false
                 editingBranch = null
@@ -176,9 +210,11 @@ fun BranchManagementScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("branch_create_fab"),
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add Branch")
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.action_add_branch))
             }
         },
     ) { innerPadding ->
@@ -201,40 +237,89 @@ fun BranchManagementScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(ScmSpacing.sm),
             ) {
+                item {
+                    ScmSearchBar(
+                        query = state.searchQuery,
+                        onQueryChange = viewModel::onSearchQueryChanged,
+                        placeholder = stringResource(R.string.branch_search_placeholder),
+                        modifier = Modifier.testTag("branch_search_bar"),
+                    )
+                }
+
                 state.error?.let { err ->
                     item { ScmErrorBanner(error = err, onRetry = viewModel::refresh) }
                 }
 
                 if (state.isLoading) {
                     item { ScmListSkeleton(itemCount = 4) }
-                } else if (state.branches.isEmpty()) {
+                } else if (filteredBranches.isEmpty()) {
                     item {
                         ScmEmptyStateCard(
                             icon = Icons.Rounded.Storefront,
-                            title = "No Branches Yet",
-                            description = "Create your first branch to organize stock, POS terminals, and branch-level reports.",
-                            actionLabel = "Add Branch",
+                            title = stringResource(R.string.branches_empty_title),
+                            description = stringResource(R.string.branches_empty_body),
+                            actionLabel = stringResource(R.string.action_add_branch),
                             onActionClick = { showCreateDialog = true },
                         )
                     }
                 } else {
-                    items(state.branches, key = { it.id }) { branch ->
+                    items(filteredBranches, key = { it.id }) { branch ->
                         val isActive = branch.id == activeBranchId
-                        ScmDataListItem(
-                            title = branch.name,
-                            subtitle = listOf(branch.code, branch.phone, branch.address)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" · "),
-                            leadingIcon = Icons.Rounded.Storefront,
-                            trailingValue = branch.code,
-                            statusLabel = if (isActive) stringResource(R.string.active_badge) else branch.status,
-                            statusTone = if (isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL,
-                            onClick = {
-                                onSelectBranch(branch.id)
-                                editingBranch = branch
-                            },
+                        ScmSurfaceCard(
+                            onClick = { onSelectBranch(branch.id) },
                             modifier = Modifier.testTag("branch_item_${branch.id}"),
-                        )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = branch.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    val meta = listOf(branch.code, branch.phone, branch.address)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" · ")
+                                    if (meta.isNotBlank()) {
+                                        Text(
+                                            text = meta,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (isActive) {
+                                            ScmStatusChip(
+                                                label = stringResource(R.string.active_badge),
+                                                tone = StatusTone.SUCCESS,
+                                                icon = Icons.Rounded.CheckCircle,
+                                            )
+                                        }
+                                        ScmStatusChip(
+                                            label = branch.status,
+                                            tone = if (branch.status.equals("active", true)) {
+                                                StatusTone.PRIMARY
+                                            } else {
+                                                StatusTone.WARNING
+                                            },
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { editingBranch = branch },
+                                    modifier = Modifier.testTag("branch_edit_${branch.id}"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Edit,
+                                        contentDescription = stringResource(R.string.action_edit_branch),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -245,6 +330,7 @@ fun BranchManagementScreen(
 @Composable
 private fun BranchEditorDialog(
     initial: BranchSummary?,
+    fieldErrors: Map<String, List<String>>,
     onDismiss: () -> Unit,
     onSave: (UpsertBranchInput) -> Unit,
 ) {
@@ -252,21 +338,49 @@ private fun BranchEditorDialog(
     var code by remember(initial) { mutableStateOf(initial?.code.orEmpty()) }
     var phone by remember(initial) { mutableStateOf(initial?.phone.orEmpty()) }
     var address by remember(initial) { mutableStateOf(initial?.address.orEmpty()) }
+    var status by remember(initial) { mutableStateOf(initial?.status?.ifBlank { "active" } ?: "active") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Create Branch" else "Edit Branch") },
+        title = {
+            Text(
+                if (initial == null) {
+                    stringResource(R.string.action_add_branch)
+                } else {
+                    stringResource(R.string.action_edit_branch)
+                },
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ScmTextField(value = name, onValueChange = { name = it }, label = "Branch Name")
-                ScmTextField(value = code, onValueChange = { code = it }, label = "Branch Code (e.g. DHK-03)")
+                ScmTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = stringResource(R.string.field_branch_name),
+                    errorText = fieldErrors["name"]?.firstOrNull(),
+                )
+                ScmTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = stringResource(R.string.field_branch_code),
+                    errorText = fieldErrors["code"]?.firstOrNull(),
+                )
                 ScmTextField(value = phone, onValueChange = { phone = it }, label = "Phone")
                 ScmTextField(value = address, onValueChange = { address = it }, label = "Address")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("active", "inactive").forEach { opt ->
+                        FilterChip(
+                            selected = status.equals(opt, ignoreCase = true),
+                            onClick = { status = opt },
+                            label = { Text(opt.replaceFirstChar { it.uppercase() }) },
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             ScmPrimaryButton(
-                text = if (initial == null) "Create" else "Update",
+                text = if (initial == null) stringResource(R.string.action_create) else stringResource(R.string.action_save),
                 enabled = name.isNotBlank() && code.isNotBlank(),
                 onClick = {
                     onSave(
@@ -275,7 +389,7 @@ private fun BranchEditorDialog(
                             code = code,
                             phone = phone,
                             address = address,
-                            status = initial?.status ?: "active",
+                            status = status,
                         ),
                     )
                 },

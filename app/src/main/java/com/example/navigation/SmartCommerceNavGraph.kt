@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +82,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.IconButton
 import com.example.feature.auth.presentation.UserProfileScreen
+import com.example.feature.business.domain.CreateBusinessInput
 import com.example.feature.business.presentation.BranchManagementScreen
 import com.example.feature.business.presentation.BusinessManagementScreen
 import com.example.feature.catalog.presentation.ProductsLiveScreen
@@ -128,6 +130,10 @@ fun SmartCommerceRoot(
     onSwitchBusiness: (String) -> Unit,
     onSwitchBranch: (String?) -> Unit,
     onSignOut: () -> Unit,
+    onRefreshBusinesses: () -> Unit = {},
+    onCreateBusiness: (CreateBusinessInput) -> Unit = {},
+    onAcceptInvitation: (String) -> Unit = {},
+    onClearTenantFeedback: () -> Unit = {},
 ) {
     val guardDestination = NavigationGuardEvaluator.evaluate(
         sessionState = workspaceState.sessionState,
@@ -170,6 +176,11 @@ fun SmartCommerceRoot(
                 businesses = workspaceState.businesses,
                 onSelectBusiness = onSwitchBusiness,
                 onSignOut = onSignOut,
+                isBusy = workspaceState.isSwitchingTenant,
+                error = workspaceState.tenantError,
+                onRefreshBusinesses = onRefreshBusinesses,
+                onCreateBusiness = onCreateBusiness,
+                onAcceptInvitation = onAcceptInvitation,
             )
         }
         NavigationGuardDestination.WORKSPACE_SHELL -> {
@@ -180,6 +191,7 @@ fun SmartCommerceRoot(
                 onSwitchBusiness = onSwitchBusiness,
                 onSwitchBranch = onSwitchBranch,
                 onSignOut = onSignOut,
+                onClearTenantFeedback = onClearTenantFeedback,
                 useLiveViewModels = !workspaceState.activeTenant.isPrototypeSession,
             )
         }
@@ -195,6 +207,7 @@ fun AuthenticatedWorkspaceShell(
     onSwitchBusiness: (String) -> Unit,
     onSwitchBranch: (String?) -> Unit,
     onSignOut: () -> Unit,
+    onClearTenantFeedback: () -> Unit = {},
     useLiveViewModels: Boolean = false,
 ) {
     val navController = rememberNavController()
@@ -220,12 +233,33 @@ fun AuthenticatedWorkspaceShell(
         }
     }
 
+    LaunchedEffect(workspaceState.tenantError) {
+        workspaceState.tenantError?.let { err ->
+            snackbarController.show(
+                message = err.message ?: "Unable to complete workspace action.",
+                tone = com.example.core.designsystem.ScmSnackbarTone.ERROR,
+            )
+            onClearTenantFeedback()
+        }
+    }
+
+    LaunchedEffect(workspaceState.tenantNotice) {
+        workspaceState.tenantNotice?.let { note ->
+            snackbarController.show(
+                message = note,
+                tone = com.example.core.designsystem.ScmSnackbarTone.SUCCESS,
+            )
+            onClearTenantFeedback()
+        }
+    }
+
     if (showBusinessSwitcher) {
         BusinessSwitcherSheet(
             businesses = workspaceState.businesses,
             branches = workspaceState.branches,
             activeBusinessId = workspaceState.activeTenant.business?.id,
             activeBranchId = workspaceState.activeTenant.branch?.id,
+            isSwitching = workspaceState.isSwitchingTenant,
             onSwitchBusiness = { id ->
                 onSwitchBusiness(id)
                 snackbarController.show(
@@ -240,6 +274,18 @@ fun AuthenticatedWorkspaceShell(
                     tone = com.example.core.designsystem.ScmSnackbarTone.INFO,
                 )
             },
+            onManageBusiness = if (useLiveViewModels) {
+                {
+                    showBusinessSwitcher = false
+                    navController.navigate(ScmRoute.BusinessManagement)
+                }
+            } else null,
+            onManageBranches = if (useLiveViewModels) {
+                {
+                    showBusinessSwitcher = false
+                    navController.navigate(ScmRoute.BranchManagement)
+                }
+            } else null,
             onDismiss = { showBusinessSwitcher = false },
         )
     }

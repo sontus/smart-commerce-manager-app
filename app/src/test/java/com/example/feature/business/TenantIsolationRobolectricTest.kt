@@ -16,10 +16,14 @@ import com.example.core.network.SafeApiExecutor
 import com.example.core.network.TenantContextProvider
 import com.example.core.security.SessionExpiryBus
 import com.example.feature.business.data.BusinessRepositoryImpl
+import com.example.feature.business.data.remote.AcceptInvitationRequestDto
 import com.example.feature.business.data.remote.BusinessApiService
 import com.example.feature.business.data.remote.CreateBusinessRequestDto
+import com.example.feature.business.data.remote.CreateInvitationRequestDto
 import com.example.feature.business.data.remote.UpdateBusinessRequestDto
+import com.example.feature.business.data.remote.UpdateMemberRequestDto
 import com.example.feature.business.data.remote.UpsertBranchRequestDto
+import com.example.feature.business.data.remote.UpsertRoleRequestDto
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,9 +130,22 @@ class TenantIsolationRobolectricTest {
         override suspend fun getBusinesses(): Map<String, Any?> = emptyMap()
         override suspend fun createBusiness(request: CreateBusinessRequestDto): Map<String, Any?> = emptyMap()
         override suspend fun switchBusiness(businessId: String): Map<String, Any?> = emptyMap()
+        override suspend fun acceptInvitation(request: AcceptInvitationRequestDto): Map<String, Any?> = emptyMap()
         override suspend fun getCurrentBusiness(): Map<String, Any?> = emptyMap()
         override suspend fun updateCurrentBusiness(request: UpdateBusinessRequestDto): Map<String, Any?> = emptyMap()
         override suspend fun getPermissionsSummary(): Map<String, Any?> = emptyMap()
+        override suspend fun getInvitations(): Map<String, Any?> = emptyMap()
+        override suspend fun createInvitation(request: CreateInvitationRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun deleteInvitation(invitationId: String): Map<String, Any?> = emptyMap()
+        override suspend fun getMembers(): Map<String, Any?> = emptyMap()
+        override suspend fun updateMember(memberId: String, request: UpdateMemberRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun removeMemberRole(memberId: String): Map<String, Any?> = emptyMap()
+        override suspend fun removeMember(memberId: String): Map<String, Any?> = emptyMap()
+        override suspend fun getRoles(): Map<String, Any?> = emptyMap()
+        override suspend fun syncRoleTemplates(): Map<String, Any?> = emptyMap()
+        override suspend fun createRole(request: UpsertRoleRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun updateRole(roleId: String, request: UpsertRoleRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun deleteRole(roleId: String): Map<String, Any?> = emptyMap()
         override suspend fun getBranches(): Map<String, Any?> = emptyMap()
         override suspend fun createBranch(request: UpsertBranchRequestDto): Map<String, Any?> = emptyMap()
         override suspend fun updateBranch(branchId: String, request: UpsertBranchRequestDto): Map<String, Any?> = emptyMap()
