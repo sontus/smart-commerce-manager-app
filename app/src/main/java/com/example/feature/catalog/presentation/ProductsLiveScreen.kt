@@ -15,18 +15,23 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,155 +41,32 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.core.common.ApiError
-import com.example.core.common.AppResult
-import com.example.core.designsystem.ScmDataListItem
+import com.example.core.designsystem.ScmConfirmDialog
 import com.example.core.designsystem.ScmDataTableCard
 import com.example.core.designsystem.ScmEmptyStateCard
 import com.example.core.designsystem.ScmErrorBanner
 import com.example.core.designsystem.ScmListSkeleton
 import com.example.core.designsystem.ScmPrimaryButton
 import com.example.core.designsystem.ScmSearchBar
+import com.example.core.designsystem.ScmSecondaryButton
 import com.example.core.designsystem.ScmSectionHeader
 import com.example.core.designsystem.ScmSnackbarTone
 import com.example.core.designsystem.ScmSpacing
-import com.example.core.designsystem.ScmTextField
+import com.example.core.designsystem.ScmStatusChip
+import com.example.core.designsystem.ScmSurfaceCard
 import com.example.core.designsystem.StatusTone
-import com.example.core.network.ApiConfig
-import com.example.core.network.LaravelJson
-import com.example.core.network.PageRequest
-import com.example.core.network.SafeApiExecutor
-import com.example.feature.catalog.data.remote.CatalogApiService
-import com.example.feature.shell.domain.ModuleCategory
+import com.example.feature.catalog.domain.BrandItem
+import com.example.feature.catalog.domain.CategoryItem
+import com.example.feature.catalog.domain.ProductSearchMode
+import com.example.feature.catalog.domain.ProductSortOption
+import com.example.feature.catalog.domain.ProductSummaryItem
+import com.example.feature.catalog.domain.StockOperationType
+import com.example.feature.catalog.domain.StockWorkflowRecord
 import com.example.feature.shell.domain.ModuleId
 import com.example.feature.shell.presentation.DesignPreviewCatalog
 import com.example.ui.theme.ScmTheme
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import javax.inject.Inject
-import javax.inject.Singleton
-
-data class ProductSummaryItem(
-    val id: String,
-    val name: String,
-    val sku: String,
-    val barcode: String,
-    val sellingPrice: String,
-    val stockQuantity: String,
-    val isActive: Boolean,
-)
-
-data class CreateProductInput(
-    val name: String,
-    val sku: String,
-    val barcode: String,
-    val purchasePrice: String,
-    val sellingPrice: String,
-    val alertQuantity: String,
-)
-
-@Singleton
-class CatalogRepository @Inject constructor(
-    private val catalogApiService: CatalogApiService,
-    private val safeApiExecutor: SafeApiExecutor,
-    private val apiConfig: ApiConfig,
-) {
-    suspend fun fetchProducts(search: String? = null, page: Int = 1): AppResult<List<ProductSummaryItem>> {
-        if (!apiConfig.isConfigured) return AppResult.Error(ApiError.BackendNotConfigured())
-        val query = PageRequest(page = page, perPage = 30, search = search).toQueryMap()
-        return when (val result = safeApiExecutor.execute { catalogApiService.getProducts(query) }) {
-            is AppResult.Error -> result
-            is AppResult.Success -> {
-                val list = LaravelJson.unwrapDataList(result.data).mapIndexed { index, map ->
-                    ProductSummaryItem(
-                        id = LaravelJson.stringOf(map, "id") ?: "prod_$index",
-                        name = LaravelJson.stringOf(map, "name", "title") ?: "Unnamed Product",
-                        sku = LaravelJson.stringOf(map, "sku", "code") ?: "—",
-                        barcode = LaravelJson.stringOf(map, "barcode") ?: "",
-                        sellingPrice = LaravelJson.stringOf(map, "selling_price", "price", "retail_price") ?: "0.00",
-                        stockQuantity = LaravelJson.stringOf(map, "stock_quantity", "total_stock", "available_stock", "quantity") ?: "—",
-                        isActive = LaravelJson.boolOf(map, "is_active") ?: true,
-                    )
-                }
-                AppResult.Success(list)
-            }
-        }
-    }
-
-    suspend fun createProduct(input: CreateProductInput): AppResult<Unit> {
-        if (!apiConfig.isConfigured) return AppResult.Error(ApiError.BackendNotConfigured())
-        val payload = buildMap<String, Any?> {
-            put("name", input.name.trim())
-            put("product_type", "standard")
-            put("track_inventory", true)
-            put("is_active", true)
-            if (input.sku.isNotBlank()) put("sku", input.sku.trim())
-            if (input.barcode.isNotBlank()) put("barcode", input.barcode.trim())
-            if (input.purchasePrice.isNotBlank()) put("purchase_price", input.purchasePrice.trim())
-            if (input.sellingPrice.isNotBlank()) put("selling_price", input.sellingPrice.trim())
-            if (input.alertQuantity.isNotBlank()) put("alert_quantity", input.alertQuantity.trim())
-        }
-        return when (val result = safeApiExecutor.execute { catalogApiService.createProduct(payload) }) {
-            is AppResult.Error -> result
-            is AppResult.Success -> AppResult.Success(Unit)
-        }
-    }
-}
-
-data class ProductsUiState(
-    val isLoading: Boolean = false,
-    val isSubmitting: Boolean = false,
-    val searchQuery: String = "",
-    val products: List<ProductSummaryItem> = emptyList(),
-    val error: ApiError? = null,
-)
-
-@HiltViewModel
-class ProductsViewModel @Inject constructor(
-    private val catalogRepository: CatalogRepository,
-) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(ProductsUiState())
-    val uiState: StateFlow<ProductsUiState> = _uiState.asStateFlow()
-
-    fun loadProducts(businessId: String?, isDesignPreview: Boolean, query: String = _uiState.value.searchQuery) {
-        _uiState.update { it.copy(searchQuery = query, error = null) }
-        if (isDesignPreview || businessId.isNullOrBlank()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = catalogRepository.fetchProducts(search = query)) {
-                is AppResult.Success -> _uiState.update { it.copy(isLoading = false, products = result.data) }
-                is AppResult.Error -> _uiState.update { it.copy(isLoading = false, error = result.error) }
-            }
-        }
-    }
-
-    fun createProduct(
-        input: CreateProductInput,
-        businessId: String?,
-        onSuccess: (String) -> Unit,
-    ) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = catalogRepository.createProduct(input)) {
-                is AppResult.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false) }
-                    loadProducts(businessId = businessId, isDesignPreview = false)
-                    onSuccess("Product ${input.name} saved.")
-                }
-                is AppResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.error) }
-            }
-        }
-    }
-}
 
 @Composable
 fun ProductsLiveScreen(
@@ -193,192 +75,608 @@ fun ProductsLiveScreen(
     isDesignPreview: Boolean,
     onOpenModule: (ModuleId) -> Unit,
     onShowSnackbar: (String, ScmSnackbarTone) -> Unit,
-    viewModel: ProductsViewModel = hiltViewModel(),
+    initialTab: Int = 0,
+    initialInventorySection: InventorySubSection = InventorySubSection.STOCKS,
+    productsViewModel: ProductsViewModel = hiltViewModel(),
+    inventoryViewModel: InventoryViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val catalogModules = remember {
-        ModuleId.entries.filter { it.category == ModuleCategory.CATALOG_INVENTORY }
-    }
+    val productsState by productsViewModel.uiState.collectAsStateWithLifecycle()
+    val inventoryState by inventoryViewModel.uiState.collectAsStateWithLifecycle()
     val previewSpec = remember { DesignPreviewCatalog.specFor(ModuleId.PRODUCTS) }
-    var showCreateDialog by remember { mutableStateOf(false) }
+
+    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab) }
+    var editingProduct by remember { mutableStateOf<ProductSummaryItem?>(null) }
+    var showProductEditor by remember { mutableStateOf(false) }
+    var confirmDeleteProduct by remember { mutableStateOf<ProductSummaryItem?>(null) }
+
+    var editingCategory by remember { mutableStateOf<CategoryItem?>(null) }
+    var showCategoryDialog by remember { mutableStateOf(false) }
+    var confirmDeleteCategory by remember { mutableStateOf<CategoryItem?>(null) }
+
+    var editingBrand by remember { mutableStateOf<BrandItem?>(null) }
+    var showBrandDialog by remember { mutableStateOf(false) }
+    var confirmDeleteBrand by remember { mutableStateOf<BrandItem?>(null) }
+
+    var activeStockMutation by remember { mutableStateOf<StockOperationType?>(null) }
+    var showAdjustmentDialog by remember { mutableStateOf(false) }
+    var showTransferDialog by remember { mutableStateOf(false) }
+    var pendingPostAdj by remember { mutableStateOf<StockWorkflowRecord?>(null) }
+    var pendingCancelAdj by remember { mutableStateOf<StockWorkflowRecord?>(null) }
+    var pendingPostTrf by remember { mutableStateOf<StockWorkflowRecord?>(null) }
+    var pendingCancelTrf by remember { mutableStateOf<StockWorkflowRecord?>(null) }
 
     LaunchedEffect(businessId, isDesignPreview) {
-        viewModel.loadProducts(businessId, isDesignPreview)
+        productsViewModel.initialize(businessId, isDesignPreview)
+        inventoryViewModel.initialize(businessId, isDesignPreview, initialInventorySection)
     }
 
-    if (showCreateDialog) {
-        CreateProductDialog(
-            onDismiss = { showCreateDialog = false },
+    productsState.selectedProduct?.let { detail ->
+        ProductDetailSheet(
+            product = detail,
+            currencyCode = currencyCode,
+            isLoadingDetail = productsState.isLoadingDetail,
+            permissions = productsState.permissions,
+            onEdit = {
+                editingProduct = detail
+                productsViewModel.dismissProductDetail()
+                productsViewModel.clearFieldErrors()
+                showProductEditor = true
+            },
+            onDelete = {
+                confirmDeleteProduct = detail
+                productsViewModel.dismissProductDetail()
+            },
+            onDismiss = productsViewModel::dismissProductDetail,
+        )
+    }
+
+    if (showProductEditor) {
+        ProductEditorDialog(
+            initial = editingProduct,
+            categories = productsState.categories,
+            brands = productsState.brands,
+            units = productsState.units,
+            fieldErrors = productsState.fieldErrors,
+            isSubmitting = productsState.isSubmitting,
+            onDismiss = {
+                showProductEditor = false
+                editingProduct = null
+            },
             onSave = { input ->
-                showCreateDialog = false
-                if (isDesignPreview) {
-                    onShowSnackbar("Design preview mode — sign in to save live products.", ScmSnackbarTone.INFO)
-                } else {
-                    viewModel.createProduct(input, businessId) { msg ->
-                        onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
-                    }
+                val targetId = editingProduct?.id
+                productsViewModel.saveProduct(targetId, input) { msg ->
+                    showProductEditor = false
+                    editingProduct = null
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
                 }
             },
         )
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = ScmTheme.dimens.maxReadableContentWidth)
-                .testTag("products_shell_screen"),
-            contentPadding = PaddingValues(ScmSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(ScmSpacing.md),
-        ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.mod_products),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { showCreateDialog = true }, modifier = Modifier.testTag("products_add_button")) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Add Product")
-                    }
-                    IconButton(onClick = { viewModel.loadProducts(businessId, isDesignPreview) }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_retry))
-                    }
+    confirmDeleteProduct?.let { target ->
+        ScmConfirmDialog(
+            title = stringResource(R.string.action_delete_product),
+            body = "Delete ${target.name} from the Laravel catalog?",
+            isDestructive = true,
+            onConfirm = {
+                confirmDeleteProduct = null
+                productsViewModel.deleteProduct(target.id) { msg ->
+                    onShowSnackbar(msg, ScmSnackbarTone.WARNING)
                 }
-            }
+            },
+            onDismiss = { confirmDeleteProduct = null },
+        )
+    }
 
-            item {
-                ScmSearchBar(
-                    query = state.searchQuery,
-                    onQueryChange = { q -> viewModel.loadProducts(businessId, isDesignPreview, q) },
-                    placeholder = stringResource(R.string.action_search),
-                    modifier = Modifier.testTag("products_search_bar"),
+    if (showCategoryDialog) {
+        CategoryEditorDialog(
+            initial = editingCategory,
+            fieldErrors = productsState.fieldErrors,
+            isSubmitting = productsState.isSubmitting,
+            onDismiss = {
+                showCategoryDialog = false
+                editingCategory = null
+            },
+            onSave = { input ->
+                val id = editingCategory?.id
+                productsViewModel.saveCategory(id, input) { msg ->
+                    showCategoryDialog = false
+                    editingCategory = null
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
+                }
+            },
+        )
+    }
+
+    confirmDeleteCategory?.let { cat ->
+        ScmConfirmDialog(
+            title = "Delete Category",
+            body = "Delete category ${cat.name}?",
+            isDestructive = true,
+            onConfirm = {
+                confirmDeleteCategory = null
+                productsViewModel.deleteCategory(cat.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.WARNING) }
+            },
+            onDismiss = { confirmDeleteCategory = null },
+        )
+    }
+
+    if (showBrandDialog) {
+        BrandEditorDialog(
+            initial = editingBrand,
+            fieldErrors = productsState.fieldErrors,
+            isSubmitting = productsState.isSubmitting,
+            onDismiss = {
+                showBrandDialog = false
+                editingBrand = null
+            },
+            onSave = { input ->
+                val id = editingBrand?.id
+                productsViewModel.saveBrand(id, input) { msg ->
+                    showBrandDialog = false
+                    editingBrand = null
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
+                }
+            },
+        )
+    }
+
+    confirmDeleteBrand?.let { brand ->
+        ScmConfirmDialog(
+            title = "Delete Brand",
+            body = "Delete brand ${brand.name}?",
+            isDestructive = true,
+            onConfirm = {
+                confirmDeleteBrand = null
+                productsViewModel.deleteBrand(brand.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.WARNING) }
+            },
+            onDismiss = { confirmDeleteBrand = null },
+        )
+    }
+
+    activeStockMutation?.let { opType ->
+        StockMutationDialog(
+            operationType = opType,
+            warehouses = inventoryState.warehouses,
+            defaultWarehouseId = inventoryState.selectedWarehouseId,
+            fieldErrors = inventoryState.fieldErrors,
+            isSubmitting = inventoryState.isSubmitting,
+            onDismiss = { activeStockMutation = null },
+            onSubmit = { input ->
+                inventoryViewModel.submitStockMutation(input) { msg ->
+                    activeStockMutation = null
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
+                }
+            },
+        )
+    }
+
+    if (showAdjustmentDialog) {
+        CreateAdjustmentDialog(
+            warehouses = inventoryState.warehouses,
+            defaultWarehouseId = inventoryState.selectedWarehouseId,
+            fieldErrors = inventoryState.fieldErrors,
+            isSubmitting = inventoryState.isSubmitting,
+            onDismiss = { showAdjustmentDialog = false },
+            onSubmit = { input ->
+                inventoryViewModel.createStockAdjustment(input) { msg ->
+                    showAdjustmentDialog = false
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
+                }
+            },
+        )
+    }
+
+    if (showTransferDialog) {
+        CreateTransferDialog(
+            warehouses = inventoryState.warehouses,
+            fieldErrors = inventoryState.fieldErrors,
+            isSubmitting = inventoryState.isSubmitting,
+            onDismiss = { showTransferDialog = false },
+            onSubmit = { input ->
+                inventoryViewModel.createStockTransfer(input) { msg ->
+                    showTransferDialog = false
+                    onShowSnackbar(msg, ScmSnackbarTone.SUCCESS)
+                }
+            },
+        )
+    }
+
+    pendingPostAdj?.let { adj ->
+        ScmConfirmDialog(
+            title = stringResource(R.string.confirm_post_adjustment_title),
+            body = "Post adjustment ${adj.referenceNo} on the backend? Stock balances will update via server ledger.",
+            onConfirm = {
+                pendingPostAdj = null
+                inventoryViewModel.postStockAdjustment(adj.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.SUCCESS) }
+            },
+            onDismiss = { pendingPostAdj = null },
+        )
+    }
+
+    pendingCancelAdj?.let { adj ->
+        ScmConfirmDialog(
+            title = "Cancel Stock Adjustment",
+            body = "Cancel draft adjustment ${adj.referenceNo}?",
+            isDestructive = true,
+            onConfirm = {
+                pendingCancelAdj = null
+                inventoryViewModel.cancelStockAdjustment(adj.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.WARNING) }
+            },
+            onDismiss = { pendingCancelAdj = null },
+        )
+    }
+
+    pendingPostTrf?.let { trf ->
+        ScmConfirmDialog(
+            title = stringResource(R.string.confirm_post_transfer_title),
+            body = "Post transfer ${trf.referenceNo} (${trf.title})? Backend warehouses will be updated atomically.",
+            onConfirm = {
+                pendingPostTrf = null
+                inventoryViewModel.postStockTransfer(trf.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.SUCCESS) }
+            },
+            onDismiss = { pendingPostTrf = null },
+        )
+    }
+
+    pendingCancelTrf?.let { trf ->
+        ScmConfirmDialog(
+            title = "Cancel Stock Transfer",
+            body = "Cancel draft transfer ${trf.referenceNo}?",
+            isDestructive = true,
+            onConfirm = {
+                pendingCancelTrf = null
+                inventoryViewModel.cancelStockTransfer(trf.id) { msg -> onShowSnackbar(msg, ScmSnackbarTone.WARNING) }
+            },
+            onDismiss = { pendingCancelTrf = null },
+        )
+    }
+
+    val tabLabels = listOf(
+        stringResource(R.string.mod_products),
+        stringResource(R.string.mod_categories_brands),
+        stringResource(R.string.mod_inventory),
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        PrimaryTabRow(
+            selectedTabIndex = activeTab,
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            tabLabels.forEachIndexed { idx, label ->
+                Tab(
+                    selected = activeTab == idx,
+                    onClick = { activeTab = idx },
+                    text = { Text(label, maxLines = 1) },
+                    modifier = Modifier.testTag("catalog_tab_$idx"),
                 )
             }
+        }
 
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(catalogModules, key = { it.key }) { module ->
-                        AssistChip(
-                            onClick = { onOpenModule(module) },
-                            label = { Text(stringResource(module.titleRes)) },
-                            leadingIcon = { Icon(module.icon, contentDescription = null) },
-                            modifier = Modifier.testTag("module_row_${module.key}"),
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = ScmTheme.dimens.maxReadableContentWidth)
+                    .testTag("products_shell_screen"),
+                contentPadding = PaddingValues(ScmSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(ScmSpacing.md),
+            ) {
+                if (isDesignPreview) {
+                    item {
+                        ScmDataTableCard(
+                            title = previewSpec.tableTitle,
+                            columnHeaders = previewSpec.tableHeaders,
+                            rows = previewSpec.tableRows,
+                            badgeLabel = stringResource(R.string.preview_badge_sample),
                         )
                     }
+                    return@LazyColumn
                 }
-            }
 
-            if (isDesignPreview) {
-                item {
-                    ScmDataTableCard(
-                        title = previewSpec.tableTitle,
-                        columnHeaders = previewSpec.tableHeaders,
-                        rows = previewSpec.tableRows.filter {
-                            state.searchQuery.isBlank() ||
-                                it.primaryCell.contains(state.searchQuery.trim(), ignoreCase = true)
+                when (activeTab) {
+                    0 -> {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${productsState.totalProducts} ${stringResource(R.string.mod_products)}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (productsState.permissions.canCreateProduct) {
+                                    IconButton(
+                                        onClick = {
+                                            editingProduct = null
+                                            productsViewModel.clearFieldErrors()
+                                            showProductEditor = true
+                                        },
+                                        modifier = Modifier.testTag("products_add_button"),
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.action_create_product))
+                                    }
+                                }
+                                IconButton(onClick = { productsViewModel.loadProducts(reset = true) }) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_retry))
+                                }
+                            }
+                        }
+
+                        item {
+                            ScmSearchBar(
+                                query = productsState.filter.searchQuery,
+                                onQueryChange = productsViewModel::updateSearchQuery,
+                                placeholder = when (productsState.filter.searchMode) {
+                                    ProductSearchMode.ALL -> stringResource(R.string.search_products_all)
+                                    ProductSearchMode.SKU -> stringResource(R.string.search_products_sku)
+                                    ProductSearchMode.BARCODE -> stringResource(R.string.search_products_barcode)
+                                },
+                                modifier = Modifier.testTag("products_search_bar"),
+                            )
+                        }
+
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(ProductSearchMode.entries, key = { it.name }) { mode ->
+                                    FilterChip(
+                                        selected = productsState.filter.searchMode == mode,
+                                        onClick = { productsViewModel.updateSearchMode(mode) },
+                                        label = { Text(mode.label) },
+                                        modifier = Modifier.testTag("search_mode_${mode.name.lowercase()}"),
+                                    )
+                                }
+                                items(ProductSortOption.entries, key = { it.name }) { sortOpt ->
+                                    FilterChip(
+                                        selected = productsState.filter.sortOption == sortOpt,
+                                        onClick = { productsViewModel.updateSortOption(sortOpt) },
+                                        label = { Text(sortOpt.label) },
+                                        modifier = Modifier.testTag("sort_opt_${sortOpt.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (productsState.categories.isNotEmpty() || productsState.brands.isNotEmpty()) {
+                            item {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    item(key = "filter_clear") {
+                                        FilterChip(
+                                            selected = productsState.filter.categoryId == null && productsState.filter.brandId == null,
+                                            onClick = productsViewModel::clearFilters,
+                                            label = { Text("All") },
+                                        )
+                                    }
+                                    items(productsState.categories.take(8), key = { "fcat_${it.id}" }) { cat ->
+                                        FilterChip(
+                                            selected = productsState.filter.categoryId == cat.id,
+                                            onClick = {
+                                                productsViewModel.updateCategoryFilter(
+                                                    if (productsState.filter.categoryId == cat.id) null else cat.id,
+                                                )
+                                            },
+                                            label = { Text(cat.name) },
+                                        )
+                                    }
+                                    items(productsState.brands.take(8), key = { "fbr_${it.id}" }) { brand ->
+                                        FilterChip(
+                                            selected = productsState.filter.brandId == brand.id,
+                                            onClick = {
+                                                productsViewModel.updateBrandFilter(
+                                                    if (productsState.filter.brandId == brand.id) null else brand.id,
+                                                )
+                                            },
+                                            label = { Text(brand.name) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        productsState.error?.let { err ->
+                            item {
+                                ScmErrorBanner(error = err, onRetry = { productsViewModel.loadProducts(reset = true) })
+                            }
+                        }
+
+                        if (productsState.isLoading) {
+                            item { ScmListSkeleton(itemCount = 4) }
+                        } else if (productsState.products.isEmpty()) {
+                            item {
+                                ScmEmptyStateCard(
+                                    icon = Icons.Rounded.Inventory2,
+                                    title = stringResource(R.string.mod_products),
+                                    description = stringResource(R.string.products_empty_live_body),
+                                    actionLabel = if (productsState.permissions.canCreateProduct) {
+                                        stringResource(R.string.action_create_product)
+                                    } else null,
+                                    onActionClick = {
+                                        editingProduct = null
+                                        showProductEditor = true
+                                    },
+                                )
+                            }
+                        } else {
+                            items(productsState.products, key = { it.id }) { product ->
+                                ScmProductCard(
+                                    product = product,
+                                    currencyCode = currencyCode,
+                                    onClick = { productsViewModel.openProductDetail(product) },
+                                )
+                            }
+                            item {
+                                ScmPaginationBar(
+                                    currentPage = productsState.currentPage,
+                                    lastPage = productsState.lastPage,
+                                    totalItems = productsState.totalProducts,
+                                    isLoadingMore = productsState.isLoadingMore,
+                                    onLoadMore = { productsViewModel.loadProducts(reset = false) },
+                                )
+                            }
+                        }
+                    }
+
+                    1 -> {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (productsState.permissions.canManageCategories) {
+                                    ScmPrimaryButton(
+                                        text = "Add Category",
+                                        leadingIcon = Icons.Rounded.Category,
+                                        onClick = {
+                                            editingCategory = null
+                                            productsViewModel.clearFieldErrors()
+                                            showCategoryDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("add_category_button"),
+                                    )
+                                }
+                                if (productsState.permissions.canManageBrands) {
+                                    ScmSecondaryButton(
+                                        text = "Add Brand",
+                                        leadingIcon = Icons.Rounded.Label,
+                                        onClick = {
+                                            editingBrand = null
+                                            productsViewModel.clearFieldErrors()
+                                            showBrandDialog = true
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("add_brand_button"),
+                                    )
+                                }
+                            }
+                        }
+
+                        item { ScmSectionHeader(title = "Categories (${productsState.categories.size})") }
+                        if (productsState.categories.isEmpty()) {
+                            item {
+                                ScmEmptyStateCard(
+                                    icon = Icons.Rounded.Category,
+                                    title = "No Categories",
+                                    description = "Create categories to organize products and filter reports.",
+                                )
+                            }
+                        } else {
+                            items(productsState.categories, key = { "cat_${it.id}" }) { cat ->
+                                ScmSurfaceCard(modifier = Modifier.testTag("category_card_${cat.id}")) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(cat.name, style = MaterialTheme.typography.titleSmall)
+                                            if (cat.description.isNotBlank()) {
+                                                Text(cat.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            ScmStatusChip(
+                                                label = if (cat.isActive) "Active" else "Inactive",
+                                                tone = if (cat.isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL,
+                                            )
+                                        }
+                                        if (productsState.permissions.canManageCategories) {
+                                            Row {
+                                                IconButton(onClick = {
+                                                    editingCategory = cat
+                                                    showCategoryDialog = true
+                                                }) {
+                                                    Icon(Icons.Rounded.Edit, contentDescription = "Edit Category")
+                                                }
+                                                IconButton(onClick = { confirmDeleteCategory = cat }) {
+                                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Category", tint = MaterialTheme.colorScheme.error)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item { ScmSectionHeader(title = "Brands (${productsState.brands.size})") }
+                        if (productsState.brands.isEmpty()) {
+                            item {
+                                ScmEmptyStateCard(
+                                    icon = Icons.Rounded.Label,
+                                    title = "No Brands",
+                                    description = "Create brands to group products by manufacturer.",
+                                )
+                            }
+                        } else {
+                            items(productsState.brands, key = { "br_${it.id}" }) { brand ->
+                                ScmSurfaceCard(modifier = Modifier.testTag("brand_card_${brand.id}")) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(brand.name, style = MaterialTheme.typography.titleSmall)
+                                            if (brand.description.isNotBlank()) {
+                                                Text(brand.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            ScmStatusChip(
+                                                label = if (brand.isActive) "Active" else "Inactive",
+                                                tone = if (brand.isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL,
+                                            )
+                                        }
+                                        if (productsState.permissions.canManageBrands) {
+                                            Row {
+                                                IconButton(onClick = {
+                                                    editingBrand = brand
+                                                    showBrandDialog = true
+                                                }) {
+                                                    Icon(Icons.Rounded.Edit, contentDescription = "Edit Brand")
+                                                }
+                                                IconButton(onClick = { confirmDeleteBrand = brand }) {
+                                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Brand", tint = MaterialTheme.colorScheme.error)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> inventoryManagementItems(
+                        state = inventoryState,
+                        currencyCode = currencyCode,
+                        onSelectWarehouse = inventoryViewModel::selectWarehouse,
+                        onSelectSection = inventoryViewModel::selectSection,
+                        onOpenStockOperation = { op ->
+                            inventoryViewModel.clearFieldErrors()
+                            activeStockMutation = op
                         },
-                        badgeLabel = stringResource(R.string.preview_badge_sample),
+                        onOpenCreateAdjustment = {
+                            inventoryViewModel.clearFieldErrors()
+                            showAdjustmentDialog = true
+                        },
+                        onOpenCreateTransfer = {
+                            inventoryViewModel.clearFieldErrors()
+                            showTransferDialog = true
+                        },
+                        onConfirmPostAdjustment = { pendingPostAdj = it },
+                        onConfirmCancelAdjustment = { pendingCancelAdj = it },
+                        onConfirmPostTransfer = { pendingPostTrf = it },
+                        onConfirmCancelTransfer = { pendingCancelTrf = it },
+                        onLoadMore = { inventoryViewModel.loadActiveSection(reset = false) },
+                        onRetry = { inventoryViewModel.refreshAll() },
                     )
-                }
-            } else {
-                state.error?.let { err ->
-                    item {
-                        ScmErrorBanner(
-                            error = err,
-                            onRetry = { viewModel.loadProducts(businessId, false) },
-                        )
-                    }
-                }
-
-                if (state.isLoading) {
-                    item { ScmListSkeleton(itemCount = 4) }
-                } else if (state.products.isEmpty()) {
-                    item {
-                        ScmEmptyStateCard(
-                            icon = Icons.Rounded.Inventory2,
-                            title = stringResource(R.string.mod_products),
-                            description = "No products returned from the Laravel backend for this search.",
-                            actionLabel = "Add Product",
-                            onActionClick = { showCreateDialog = true },
-                        )
-                    }
-                } else {
-                    item {
-                        ScmSectionHeader(title = "${state.products.size} Products")
-                    }
-                    items(state.products, key = { it.id }) { prod ->
-                        ScmDataListItem(
-                            title = prod.name,
-                            subtitle = "SKU: ${prod.sku} · Stock: ${prod.stockQuantity}",
-                            leadingIcon = Icons.Rounded.Inventory2,
-                            trailingValue = "$currencyCode ${prod.sellingPrice}",
-                            statusLabel = if (prod.isActive) "Active" else "Inactive",
-                            statusTone = if (prod.isActive) StatusTone.SUCCESS else StatusTone.NEUTRAL,
-                        )
-                    }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun CreateProductDialog(
-    onDismiss: () -> Unit,
-    onSave: (CreateProductInput) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    var sku by remember { mutableStateOf("") }
-    var barcode by remember { mutableStateOf("") }
-    var purchasePrice by remember { mutableStateOf("") }
-    var sellingPrice by remember { mutableStateOf("") }
-    var alertQty by remember { mutableStateOf("5") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Create Product") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScmTextField(value = name, onValueChange = { name = it }, label = "Product Name")
-                ScmTextField(value = sku, onValueChange = { sku = it }, label = "SKU")
-                ScmTextField(value = barcode, onValueChange = { barcode = it }, label = "Barcode (Optional)")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ScmTextField(value = purchasePrice, onValueChange = { purchasePrice = it }, label = "Cost Price", modifier = Modifier.weight(1f))
-                    ScmTextField(value = sellingPrice, onValueChange = { sellingPrice = it }, label = "Selling Price", modifier = Modifier.weight(1f))
-                }
-                ScmTextField(value = alertQty, onValueChange = { alertQty = it }, label = "Low Stock Alert Qty")
-            }
-        },
-        confirmButton = {
-            ScmPrimaryButton(
-                text = "Save",
-                enabled = name.isNotBlank() && sellingPrice.isNotBlank(),
-                onClick = {
-                    onSave(
-                        CreateProductInput(
-                            name = name,
-                            sku = sku,
-                            barcode = barcode,
-                            purchasePrice = purchasePrice.ifBlank { "0.00" },
-                            sellingPrice = sellingPrice,
-                            alertQuantity = alertQty,
-                        ),
-                    )
-                },
-            )
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
 }

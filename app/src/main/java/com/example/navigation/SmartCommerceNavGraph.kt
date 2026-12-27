@@ -85,6 +85,7 @@ import com.example.feature.auth.presentation.UserProfileScreen
 import com.example.feature.business.domain.CreateBusinessInput
 import com.example.feature.business.presentation.BranchManagementScreen
 import com.example.feature.business.presentation.BusinessManagementScreen
+import com.example.feature.catalog.presentation.InventorySubSection
 import com.example.feature.catalog.presentation.ProductsLiveScreen
 import com.example.feature.dashboard.presentation.ReportsLiveScreen
 import com.example.feature.pos.presentation.PosLiveScreen
@@ -103,6 +104,10 @@ sealed interface ScmRoute {
     @Serializable data object BusinessManagement : ScmRoute
     @Serializable data object BranchManagement : ScmRoute
     @Serializable data object UserProfile : ScmRoute
+    @Serializable data class CatalogWorkspace(
+        val initialTab: Int = 0,
+        val initialInventorySection: Int = 0,
+    ) : ScmRoute
 }
 
 private data class TopLevelDestination(
@@ -474,6 +479,27 @@ fun AuthenticatedWorkspaceShell(
                             ModuleId.REPORTS_ANALYTICS -> navigateToTopLevel(ScmRoute.Reports)
                             ModuleId.POS -> navigateToTopLevel(ScmRoute.Pos)
                             ModuleId.PRODUCTS -> navigateToTopLevel(ScmRoute.Products)
+                            ModuleId.CATEGORIES_BRANDS -> navController.navigate(
+                                ScmRoute.CatalogWorkspace(initialTab = 1),
+                            )
+                            ModuleId.INVENTORY -> navController.navigate(
+                                ScmRoute.CatalogWorkspace(
+                                    initialTab = 2,
+                                    initialInventorySection = InventorySubSection.STOCKS.ordinal,
+                                ),
+                            )
+                            ModuleId.STOCK_ADJUSTMENT -> navController.navigate(
+                                ScmRoute.CatalogWorkspace(
+                                    initialTab = 2,
+                                    initialInventorySection = InventorySubSection.ADJUSTMENTS.ordinal,
+                                ),
+                            )
+                            ModuleId.STOCK_TRANSFER -> navController.navigate(
+                                ScmRoute.CatalogWorkspace(
+                                    initialTab = 2,
+                                    initialInventorySection = InventorySubSection.TRANSFERS.ordinal,
+                                ),
+                            )
                             else -> navController.navigate(ScmRoute.ModuleDetail(module.key))
                         }
                     } else {
@@ -593,6 +619,59 @@ fun AuthenticatedWorkspaceShell(
                                 snackbarController.show(message = msg, tone = tone)
                             },
                         )
+                    }
+                    composable<ScmRoute.CatalogWorkspace> { backStackEntry ->
+                        val args = backStackEntry.toRoute<ScmRoute.CatalogWorkspace>()
+                        val invSection = InventorySubSection.entries.getOrElse(args.initialInventorySection) {
+                            InventorySubSection.STOCKS
+                        }
+                        val titleRes = when {
+                            args.initialTab == 1 -> R.string.mod_categories_brands
+                            args.initialTab == 2 && invSection == InventorySubSection.ADJUSTMENTS -> R.string.mod_stock_adjustment
+                            args.initialTab == 2 && invSection == InventorySubSection.TRANSFERS -> R.string.mod_stock_transfer
+                            args.initialTab == 2 -> R.string.mod_inventory
+                            else -> R.string.mod_products
+                        }
+                        Scaffold(
+                            topBar = {
+                                TopAppBar(
+                                    title = { Text(text = stringResource(titleRes)) },
+                                    navigationIcon = {
+                                        IconButton(
+                                            onClick = { navController.popBackStack() },
+                                            modifier = Modifier.testTag("catalog_workspace_back"),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                                contentDescription = stringResource(R.string.cd_back),
+                                            )
+                                        }
+                                    },
+                                    colors = TopAppBarDefaults.topAppBarColors(
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                    ),
+                                )
+                            },
+                            containerColor = MaterialTheme.colorScheme.background,
+                        ) { catalogPadding ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(catalogPadding),
+                            ) {
+                                ProductsLiveScreen(
+                                    businessId = activeBusiness?.id,
+                                    currencyCode = activeCurrency,
+                                    isDesignPreview = isDesignPreview,
+                                    onOpenModule = openModuleRoute,
+                                    onShowSnackbar = { msg, tone ->
+                                        snackbarController.show(message = msg, tone = tone)
+                                    },
+                                    initialTab = args.initialTab,
+                                    initialInventorySection = invSection,
+                                )
+                            }
+                        }
                     }
                     composable<ScmRoute.ModuleDetail> { backStackEntry ->
                         val detail = backStackEntry.toRoute<ScmRoute.ModuleDetail>()

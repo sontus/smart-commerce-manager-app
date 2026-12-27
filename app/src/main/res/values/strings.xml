@@ -218,4 +218,55 @@
     <string name="roles_empty_body">Sync default Laravel role templates or create custom RBAC roles for your team.</string>
     <string name="rbac_effective_permissions_title">Your Effective Permissions</string>
     <string name="rbac_effective_permissions_subtitle">Synced live from /business/permissions/summary</string>
+
+    <!-- Step 05 Products & Inventory Module -->
+    <string name="action_create_product">Create Product</string>
+    <string name="action_edit_product">Edit Product</string>
+    <string name="action_delete_product">Delete Product</string>
+    <string name="action_load_more">Load More</string>
+    <string name="action_post_confirm">Post &amp; Confirm</string>
+    <string name="action_stock_in">Stock In</string>
+    <string name="action_stock_out">Stock Out</string>
+    <string name="action_opening_stock">Opening Stock</string>
+    <string name="action_new_adjustment">New Adjustment</string>
+    <string name="action_new_transfer">New Transfer</string>
+    <string name="loading_more">Loading more…</string>
+    <string name="pagination_summary">Page %1$d of %2$d · %3$d items</string>
+
+    <string name="product_variants_title">Product Variants</string>
+    <string name="products_empty_live_body">No products match your current search or filter criteria. Adjust filters or add a new product.</string>
+    <string name="search_products_all">Search products by name, SKU, or barcode</string>
+    <string name="search_products_sku">Search products by SKU</string>
+    <string name="search_products_barcode">Search or scan product barcode</string>
+
+    <string name="field_product_name">Product Name</string>
+    <string name="field_category">Category</string>
+    <string name="field_brand">Brand</string>
+    <string name="field_unit">Unit</string>
+    <string name="field_warehouse">Warehouse</string>
+    <string name="field_from_warehouse">From Warehouse</string>
+    <string name="field_to_warehouse">To Warehouse</string>
+    <string name="field_variant_id">Product Variant ID</string>
+    <string name="field_quantity">Quantity</string>
+    <string name="field_note">Note (optional)</string>
+    <string name="field_reason">Reason</string>
+
+    <string name="inventory_all_warehouses">All Warehouses</string>
+    <string name="inventory_valuation_title">Inventory Valuation</string>
+    <string name="inventory_low_stock_title">Low-Stock Alerts</string>
+    <string name="inventory_low_stock_subtitle">Items at or below backend reorder threshold</string>
+    <string name="inv_tab_stocks">Current Stock</string>
+    <string name="inv_tab_low_stock">Low Stock</string>
+    <string name="inv_tab_movements">Movements</string>
+    <string name="inv_tab_adjustments">Adjustments</string>
+    <string name="inv_tab_transfers">Transfers</string>
+
+    <string name="inv_empty_stocks_body">No stock balances found for the selected warehouse. Record Opening Stock or Stock In via backend workflows.</string>
+    <string name="inv_empty_low_stock_body">All tracked items are currently above their backend reorder levels.</string>
+    <string name="inv_empty_movements_body">No inventory movement history recorded yet for this warehouse.</string>
+    <string name="inv_empty_adjustments_body">No stock adjustments found. Create a draft adjustment and post it for backend confirmation.</string>
+    <string name="inv_empty_transfers_body">No warehouse stock transfers found. Create a transfer between two warehouses and post to confirm.</string>
+
+    <string name="confirm_post_adjustment_title">Post Stock Adjustment?</string>
+    <string name="confirm_post_transfer_title">Post Stock Transfer?</string>
 </resources>

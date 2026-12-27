@@ -218,4 +218,55 @@
     <string name="roles_empty_body">ডিফল্ট রোল টেমপ্লেট সিঙ্ক করুন অথবা আপনার টিমের জন্য কাস্টম রোল তৈরি করুন।</string>
     <string name="rbac_effective_permissions_title">আপনার কার্যকর অনুমতিসমূহ</string>
     <string name="rbac_effective_permissions_subtitle">/business/permissions/summary থেকে লাইভ সিঙ্ককৃত</string>
+
+    <!-- Step 05 Products & Inventory Module -->
+    <string name="action_create_product">পণ্য যোগ করুন</string>
+    <string name="action_edit_product">পণ্য সম্পাদনা</string>
+    <string name="action_delete_product">পণ্য মুছুন</string>
+    <string name="action_load_more">আরও লোড করুন</string>
+    <string name="action_post_confirm">পোস্ট ও নিশ্চিত করুন</string>
+    <string name="action_stock_in">স্টক ইন</string>
+    <string name="action_stock_out">স্টক আউট</string>
+    <string name="action_opening_stock">প্রারম্ভিক স্টক</string>
+    <string name="action_new_adjustment">নতুন অ্যাডজাস্টমেন্ট</string>
+    <string name="action_new_transfer">নতুন ট্রান্সফার</string>
+    <string name="loading_more">আরও লোড হচ্ছে…</string>
+    <string name="pagination_summary">পৃষ্ঠা %1$d / %2$d · %3$d টি আইটেম</string>
+
+    <string name="product_variants_title">পণ্যের ভ্যারিয়েন্ট</string>
+    <string name="products_empty_live_body">আপনার সার্চ বা ফিল্টারের সাথে কোনো পণ্য মেলেনি। ফিল্টার পরিবর্তন করুন বা নতুন পণ্য যোগ করুন।</string>
+    <string name="search_products_all">নাম, SKU বা বারকোড দিয়ে পণ্য খুঁজুন</string>
+    <string name="search_products_sku">SKU দিয়ে পণ্য খুঁজুন</string>
+    <string name="search_products_barcode">বারকোড দিয়ে পণ্য খুঁজুন</string>
+
+    <string name="field_product_name">পণ্যের নাম</string>
+    <string name="field_category">ক্যাটাগরি</string>
+    <string name="field_brand">ব্র্যান্ড</string>
+    <string name="field_unit">একক (Unit)</string>
+    <string name="field_warehouse">গুদাম (Warehouse)</string>
+    <string name="field_from_warehouse">উৎস গুদাম</string>
+    <string name="field_to_warehouse">গন্তব্য গুদাম</string>
+    <string name="field_variant_id">পণ্য ভ্যারিয়েন্ট আইডি</string>
+    <string name="field_quantity">পরিমাণ</string>
+    <string name="field_note">নোট (ঐচ্ছিক)</string>
+    <string name="field_reason">কারণ</string>
+
+    <string name="inventory_all_warehouses">সকল গুদাম</string>
+    <string name="inventory_valuation_title">ইনভেন্টরি মূল্যায়ন</string>
+    <string name="inventory_low_stock_title">লো-স্টক সতর্কতা</string>
+    <string name="inventory_low_stock_subtitle">ব্যাকএন্ড রিঅর্ডার সীমার নিচে থাকা পণ্যসমূহ</string>
+    <string name="inv_tab_stocks">বর্তমান স্টক</string>
+    <string name="inv_tab_low_stock">লো-স্টক</string>
+    <string name="inv_tab_movements">স্টক মুভমেন্ট</string>
+    <string name="inv_tab_adjustments">অ্যাডজাস্টমেন্ট</string>
+    <string name="inv_tab_transfers">ট্রান্সফার</string>
+
+    <string name="inv_empty_stocks_body">নির্বাচিত গুদামে কোনো স্টক পাওয়া যায়নি। ব্যাকএন্ড ওয়ার্কফ্লোর মাধ্যমে প্রারম্ভিক স্টক বা স্টক ইন রেকর্ড করুন।</string>
+    <string name="inv_empty_low_stock_body">সকল পণ্য বর্তমানে রিঅর্ডার সীমার উপরে রয়েছে।</string>
+    <string name="inv_empty_movements_body">এই গুদামের জন্য এখনো কোনো স্টক মুভমেন্ট ইতিহাস নেই।</string>
+    <string name="inv_empty_adjustments_body">কোনো স্টক অ্যাডজাস্টমেন্ট পাওয়া যায়নি। খসড়া তৈরি করে ব্যাকএন্ডে পোস্ট করুন।</string>
+    <string name="inv_empty_transfers_body">কোনো গুদাম ট্রান্সফার পাওয়া যায়নি। দুটি গুদামের মধ্যে ট্রান্সফার তৈরি করে পোস্ট করুন।</string>
+
+    <string name="confirm_post_adjustment_title">স্টক অ্যাডজাস্টমেন্ট পোস্ট করবেন?</string>
+    <string name="confirm_post_transfer_title">স্টক ট্রান্সফার পোস্ট করবেন?</string>
 </resources>
