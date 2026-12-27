@@ -61,9 +61,19 @@ class WorkspaceViewModel @Inject constructor(
         preferencesRepository.preferencesFlow,
         businessRepository.observeBusinesses(),
         branchesFlow,
-    ) { session, prefs, businesses, branches ->
-        val activeBusiness = businesses.firstOrNull { it.id == prefs.activeBusinessId }
+        combine(
+            businessRepository.activePermissionsFlow,
+            businessRepository.activeRoleFlow,
+        ) { permissions, role -> permissions to role },
+    ) { session, prefs, businesses, branches, (livePermissions, liveRole) ->
+        val rawBusiness = businesses.firstOrNull { it.id == prefs.activeBusinessId }
             ?: businesses.firstOrNull()
+        val activeBusiness = rawBusiness?.let { biz ->
+            biz.copy(
+                permissions = if (livePermissions.isNotEmpty()) livePermissions else biz.permissions,
+                roleName = liveRole ?: biz.roleName,
+            )
+        }
         val activeBranch = branches.firstOrNull { it.id == prefs.activeBranchId }
         val isPrototype = (session as? AuthSessionState.Authenticated)?.isPrototypeSession == true
 

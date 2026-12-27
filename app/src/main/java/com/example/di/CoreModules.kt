@@ -118,4 +118,34 @@ object CoreProvidesModule {
     @Provides
     fun provideTenantRecordCacheDao(database: SmartCommerceDatabase): TenantRecordCacheDao =
         database.tenantRecordCacheDao()
+
+    @Provides
+    @Singleton
+    fun provideAuthApiService(retrofit: Retrofit): com.example.feature.auth.data.remote.AuthApiService =
+        retrofit.create(com.example.feature.auth.data.remote.AuthApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideBusinessApiService(retrofit: Retrofit): com.example.feature.business.data.remote.BusinessApiService =
+        retrofit.create(com.example.feature.business.data.remote.BusinessApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideDashboardApiService(retrofit: Retrofit): com.example.feature.dashboard.data.remote.DashboardApiService =
+        retrofit.create(com.example.feature.dashboard.data.remote.DashboardApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideCatalogApiService(retrofit: Retrofit): com.example.feature.catalog.data.remote.CatalogApiService =
+        retrofit.create(com.example.feature.catalog.data.remote.CatalogApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun providePosApiService(retrofit: Retrofit): com.example.feature.pos.data.remote.PosApiService =
+        retrofit.create(com.example.feature.pos.data.remote.PosApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideOperationsApiService(retrofit: Retrofit): com.example.feature.operations.data.remote.OperationsApiService =
+        retrofit.create(com.example.feature.operations.data.remote.OperationsApiService::class.java)
 }

@@ -11,8 +11,16 @@ import com.example.core.database.TenantCacheCleaner
 import com.example.core.datastore.AppPreferences
 import com.example.core.datastore.AppPreferencesRepository
 import com.example.core.network.ApiConfig
+import com.example.core.network.HttpErrorMapper
+import com.example.core.network.SafeApiExecutor
 import com.example.core.network.TenantContextProvider
+import com.example.core.security.SessionExpiryBus
 import com.example.feature.business.data.BusinessRepositoryImpl
+import com.example.feature.business.data.remote.BusinessApiService
+import com.example.feature.business.data.remote.CreateBusinessRequestDto
+import com.example.feature.business.data.remote.UpdateBusinessRequestDto
+import com.example.feature.business.data.remote.UpsertBranchRequestDto
+import com.squareup.moshi.Moshi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -49,6 +57,11 @@ class TenantIsolationRobolectricTest {
             preferencesRepository = fakePrefs,
             tenantContextProvider = tenantContext,
             apiConfig = ApiConfig(baseUrl = ""),
+            businessApiService = UnconfiguredBusinessApiStub(),
+            safeApiExecutor = SafeApiExecutor(
+                errorMapper = HttpErrorMapper(Moshi.Builder().build()),
+                sessionExpiryBus = SessionExpiryBus(),
+            ),
         )
     }
 
@@ -107,5 +120,17 @@ class TenantIsolationRobolectricTest {
         override suspend fun clearTenantSelection() {
             state.value = state.value.copy(activeBusinessId = null, activeBranchId = null)
         }
+    }
+
+    private class UnconfiguredBusinessApiStub : BusinessApiService {
+        override suspend fun getBusinesses(): Map<String, Any?> = emptyMap()
+        override suspend fun createBusiness(request: CreateBusinessRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun switchBusiness(businessId: String): Map<String, Any?> = emptyMap()
+        override suspend fun getCurrentBusiness(): Map<String, Any?> = emptyMap()
+        override suspend fun updateCurrentBusiness(request: UpdateBusinessRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun getPermissionsSummary(): Map<String, Any?> = emptyMap()
+        override suspend fun getBranches(): Map<String, Any?> = emptyMap()
+        override suspend fun createBranch(request: UpsertBranchRequestDto): Map<String, Any?> = emptyMap()
+        override suspend fun updateBranch(branchId: String, request: UpsertBranchRequestDto): Map<String, Any?> = emptyMap()
     }
 }

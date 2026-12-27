@@ -52,12 +52,12 @@ enum class ModuleId(
     val requiredPermission: String,
     val scheduledStage: Int,
     val icon: ImageVector,
-    val isStage1Active: Boolean = false,
+    val isStage1Active: Boolean = true,
 ) {
-    AUTHENTICATION("authentication", R.string.mod_authentication, ModuleCategory.CORE_WORKSPACE, "auth.session", 1, Icons.Rounded.VerifiedUser, true),
-    BUSINESS_MANAGEMENT("business_management", R.string.mod_business_management, ModuleCategory.CORE_WORKSPACE, "businesses.view", 2, Icons.Rounded.Business, true),
-    BRANCH_MANAGEMENT("branch_management", R.string.mod_branch_management, ModuleCategory.CORE_WORKSPACE, "branches.view", 2, Icons.Rounded.Storefront, true),
-    DASHBOARD("dashboard", R.string.mod_dashboard, ModuleCategory.CORE_WORKSPACE, "dashboard.view", 2, Icons.Rounded.Dashboard, true),
+    AUTHENTICATION("authentication", R.string.mod_authentication, ModuleCategory.CORE_WORKSPACE, "auth.session", 1, Icons.Rounded.VerifiedUser),
+    BUSINESS_MANAGEMENT("business_management", R.string.mod_business_management, ModuleCategory.CORE_WORKSPACE, "businesses.view", 2, Icons.Rounded.Business),
+    BRANCH_MANAGEMENT("branch_management", R.string.mod_branch_management, ModuleCategory.CORE_WORKSPACE, "branches.view", 2, Icons.Rounded.Storefront),
+    DASHBOARD("dashboard", R.string.mod_dashboard, ModuleCategory.CORE_WORKSPACE, "dashboard.view", 2, Icons.Rounded.Dashboard),
 
     PRODUCTS("products", R.string.mod_products, ModuleCategory.CATALOG_INVENTORY, "products.view", 3, Icons.Rounded.Inventory2),
     CATEGORIES_BRANDS("categories_brands", R.string.mod_categories_brands, ModuleCategory.CATALOG_INVENTORY, "products.categories", 3, Icons.Rounded.Category),

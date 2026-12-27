@@ -127,7 +127,7 @@
     <string name="mod_user_profile">ব্যবহারকারীর প্রোফাইল</string>
 
     <!-- Stage Badges -->
-    <string name="stage_ready">স্টেজ ১ সক্রিয়</string>
+    <string name="stage_ready">লাইভ API প্রস্তুত</string>
     <string name="stage_scheduled">নির্ধারিত: স্টেজ %1$d</string>
     <string name="module_detail_awaiting_api">Laravel 13 API কন্ট্রাক্ট অপেক্ষমাণ</string>
     <string name="module_detail_rule_source_of_truth">ব্যাকএন্ডই একমাত্র নির্ভরযোগ্য উৎস। ক্লায়েন্ট কখনোই চূড়ান্ত ব্যালেন্স গণনা করে না বা পারমিশন এড়িয়ে যায় না।</string>
@@ -148,4 +148,24 @@
     <string name="error_network">সার্ভারের সাথে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
     <string name="error_uncertain_outcome">নিশ্চিতকরণের আগেই সংযোগ বিচ্ছিন্ন হয়েছে। আবার চেষ্টা করার আগে লেনদেনের অবস্থা যাচাই করুন।</string>
     <string name="error_backend_unconfigured">Laravel 13 API বেস ইউআরএল এবং এন্ডপয়েন্ট কন্ট্রাক্ট এখনো কনফিগার করা হয়নি।</string>
+
+    <!-- Step 02 Design System & Navigation Guards -->
+    <string name="action_clear_search">সার্চ মুছুন</string>
+    <string name="guard_business_title">সক্রিয় ব্যবসা নির্বাচন করুন</string>
+    <string name="guard_business_subtitle">মডিউলগুলোতে প্রবেশের আগে একটি ব্যবসা নির্বাচন করুন যাতে প্রতিটি API কল সঠিক X-Business-ID-তে সীমাবদ্ধ থাকে।</string>
+    <string name="guard_business_empty_title">কোনো সক্রিয় ব্যবসা পাওয়া যায়নি</string>
+    <string name="guard_business_empty_body">আপনার অ্যাকাউন্টে এখনো কোনো ব্যবসা নির্বাচন করা হয়নি। সাইন আউট করুন অথবা ব্যাকএন্ড থেকে ব্যবসা লোড করুন।</string>
+    <string name="preview_badge_sample">ডিজাইন প্রিভিউ নমুনা ডেটা</string>
+    <string name="preview_state_ready">নমুনা প্রিভিউ</string>
+    <string name="preview_state_loading">স্কেলিটন</string>
+    <string name="preview_state_empty">খালি অবস্থা</string>
+    <string name="preview_state_error">ত্রুটি অবস্থা</string>
+    <string name="preview_snackbar_action">নোটিফিকেশন দেখুন</string>
+    <string name="preview_snackbar_message">%1$s মডিউল থেকে প্রিভিউ বার্তা।</string>
+    <string name="preview_production_notice">নিচের নমুনা ডেটা শুধুমাত্র ইউআই ডিজাইন প্রিভিউ মোডের জন্য এবং প্রোডাকশন Laravel API ডেটা থেকে সম্পূর্ণ আলাদা।</string>
+    <string name="home_trend_chart_title">সাপ্তাহিক বিক্রয় ও লেনদেন প্রবণতা</string>
+    <string name="home_trend_chart_subtitle">ডিজাইন প্রিভিউ চার্ট কম্পোনেন্ট (পরবর্তী ধাপে লাইভ Laravel অ্যানালিটিক্স যুক্ত হবে)।</string>
+    <string name="home_recent_activity_title">ওয়ার্কস্পেস কার্যকলাপ প্রিভিউ</string>
+    <string name="snackbar_business_switched">সক্রিয় ব্যবসা পরিবর্তন এবং লোকাল ক্যাশ রিফ্রেশ হয়েছে।</string>
+    <string name="snackbar_branch_switched">সক্রিয় শাখা ফিল্টার আপডেট হয়েছে।</string>
 </resources>

@@ -1,10 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Brand & Accents (Light) -->
+    <color name="primary_light">#059669</color>
+    <color name="primary_hover_light">#047857</color>
+    <color name="primary_soft_light">#ECFDF5</color>
+    <color name="accent_light">#0284C7</color>
+
+    <!-- Brand & Accents (Dark) -->
+    <color name="primary_dark">#10B981</color>
+    <color name="primary_hover_dark">#34D399</color>
+    <color name="primary_soft_dark">#2610B981</color> <!-- ~15% alpha -->
+    <color name="accent_dark">#38BDF8</color>
+
+    <!-- Neutrals (Light) -->
+    <color name="bg_canvas_light">#FAFAFA</color>
+    <color name="bg_surface_light">#FFFFFF</color>
+    <color name="bg_elevated_light">#F4F4F5</color>
+    <color name="border_default_light">#E4E4E7</color>
+    <color name="border_strong_light">#D4D4D8</color>
+    <color name="text_primary_light">#09090B</color>
+    <color name="text_secondary_light">#52525B</color>
+    <color name="text_muted_light">#A1A1AA</color>
+
+    <!-- Neutrals (Dark) -->
+    <color name="bg_canvas_dark">#09090B</color>
+    <color name="bg_surface_dark">#121215</color>
+    <color name="bg_elevated_dark">#1C1C21</color>
+    <color name="border_default_dark">#27272A</color>
+    <color name="border_strong_dark">#3F3F46</color>
+    <color name="text_primary_dark">#FAFAFA</color>
+    <color name="text_secondary_dark">#A1A1AA</color>
+    <color name="text_muted_dark">#71717A</color>
+
+    <!-- Semantic (Light) -->
+    <color name="success_light">#16A34A</color>
+    <color name="warning_light">#D97706</color>
+    <color name="danger_light">#E11D48</color>
+
+    <!-- Semantic (Dark) -->
+    <color name="success_dark">#22C55E</color>
+    <color name="warning_dark">#F59E0B</color>
+    <color name="danger_dark">#FB7185</color>
 </resources>

@@ -52,6 +52,12 @@ import com.example.core.designsystem.StatusTone
 import com.example.feature.shell.domain.ModuleId
 import com.example.ui.theme.ScmTheme
 
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.Notifications
+import com.example.feature.dashboard.presentation.HomeLiveDashboardSection
+
 @Composable
 fun HomeScreen(
     workspaceState: WorkspaceUiState,
@@ -59,6 +65,12 @@ fun HomeScreen(
     onNavigateToProducts: () -> Unit,
     onNavigateToPos: () -> Unit,
     onNavigateToMore: () -> Unit,
+    onOpenBusinessManagement: () -> Unit = {},
+    onOpenBranchManagement: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenSubscription: () -> Unit = {},
+    enableLiveDashboard: Boolean = false,
 ) {
     val activeBusiness = workspaceState.activeTenant.business
     val activeBranch = workspaceState.activeTenant.branch
@@ -93,6 +105,7 @@ fun HomeScreen(
                                     colors = listOf(
                                         ScmTheme.semanticColors.heroGradientStart,
                                         ScmTheme.semanticColors.heroGradientEnd,
+                                        ScmTheme.semanticColors.heroGradientAccent,
                                     ),
                                 ),
                             )
@@ -199,7 +212,7 @@ fun HomeScreen(
                     )
                     QuickActionCard(
                         title = stringResource(R.string.nav_products),
-                        subtitle = "Stage 3",
+                        subtitle = "Catalog",
                         icon = Icons.Rounded.Inventory2,
                         testTag = "quick_action_products",
                         onClick = onNavigateToProducts,
@@ -212,6 +225,96 @@ fun HomeScreen(
                         testTag = "quick_action_more",
                         onClick = onNavigateToMore,
                         modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    QuickActionCard(
+                        title = "Business",
+                        subtitle = "Settings",
+                        icon = Icons.Rounded.Business,
+                        testTag = "quick_action_business",
+                        onClick = onOpenBusinessManagement,
+                        modifier = Modifier.weight(1f),
+                    )
+                    QuickActionCard(
+                        title = "Branches",
+                        subtitle = "${workspaceState.branches.size} linked",
+                        icon = Icons.Rounded.AccountTree,
+                        testTag = "quick_action_branches",
+                        onClick = onOpenBranchManagement,
+                        modifier = Modifier.weight(1f),
+                    )
+                    QuickActionCard(
+                        title = "Profile",
+                        subtitle = "Account",
+                        icon = Icons.Rounded.AccountCircle,
+                        testTag = "quick_action_profile",
+                        onClick = onOpenProfile,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            if (enableLiveDashboard && !workspaceState.activeTenant.isPrototypeSession) {
+                item {
+                    HomeLiveDashboardSection(
+                        businessId = activeBusiness?.id,
+                        branchId = activeBranch?.id,
+                        onOpenNotifications = onOpenNotifications,
+                        onOpenSubscription = onOpenSubscription,
+                    )
+                }
+            }
+
+            if (workspaceState.activeTenant.isPrototypeSession) {
+                item {
+                    ScmSurfaceCard(modifier = Modifier.testTag("home_preview_trend_card")) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_trend_chart_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ScmStatusChip(
+                                label = stringResource(R.string.preview_badge_sample),
+                                tone = StatusTone.WARNING,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.home_trend_chart_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        com.example.core.designsystem.ScmLineTrendChart(
+                            points = DesignPreviewCatalog.homeTrendSeries,
+                        )
+                    }
+                }
+
+                item {
+                    ScmSectionHeader(title = stringResource(R.string.home_recent_activity_title))
+                }
+
+                items(DesignPreviewCatalog.homeActivityPreview.size) { index ->
+                    val (title, subtitle, value) = DesignPreviewCatalog.homeActivityPreview[index]
+                    com.example.core.designsystem.ScmDataListItem(
+                        title = title,
+                        subtitle = subtitle,
+                        leadingIcon = Icons.Rounded.PointOfSale,
+                        trailingValue = value,
+                        statusLabel = stringResource(R.string.preview_badge_sample),
+                        statusTone = StatusTone.WARNING,
                     )
                 }
             }

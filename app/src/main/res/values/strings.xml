@@ -127,7 +127,7 @@
     <string name="mod_user_profile">User Profile</string>
 
     <!-- Stage Badges -->
-    <string name="stage_ready">Stage 1 Active</string>
+    <string name="stage_ready">Live API Ready</string>
     <string name="stage_scheduled">Scheduled: Stage %1$d</string>
     <string name="module_detail_awaiting_api">Awaiting Laravel 13 API contract</string>
     <string name="module_detail_rule_source_of_truth">Backend is the single source of truth. Client never computes authoritative balances or bypasses role checks.</string>
@@ -148,4 +148,24 @@
     <string name="error_network">Unable to reach the server. Check your internet connection.</string>
     <string name="error_uncertain_outcome">Connection timed out before confirmation. Verify transaction status before retrying.</string>
     <string name="error_backend_unconfigured">Laravel 13 API base URL and endpoint contract are not configured yet.</string>
+
+    <!-- Step 02 Design System & Navigation Guards -->
+    <string name="action_clear_search">Clear search</string>
+    <string name="guard_business_title">Select Active Business</string>
+    <string name="guard_business_subtitle">Choose a business workspace before entering operational modules so every API call is scoped to the right X-Business-ID.</string>
+    <string name="guard_business_empty_title">No Active Business Found</string>
+    <string name="guard_business_empty_body">Your account has no cached business selected yet. Sign out or switch accounts, or load a workspace from the Laravel backend.</string>
+    <string name="preview_badge_sample">Design Preview Sample Data</string>
+    <string name="preview_state_ready">Sample Preview</string>
+    <string name="preview_state_loading">Skeleton</string>
+    <string name="preview_state_empty">Empty</string>
+    <string name="preview_state_error">Error</string>
+    <string name="preview_snackbar_action">Test Toast</string>
+    <string name="preview_snackbar_message">Preview notification from %1$s module.</string>
+    <string name="preview_production_notice">Sample data below is strictly for UI Design Preview mode and is completely isolated from live Laravel API data.</string>
+    <string name="home_trend_chart_title">Weekly Revenue &amp; Volume Trend</string>
+    <string name="home_trend_chart_subtitle">Design preview chart component (live values bind to Laravel analytics in upcoming steps).</string>
+    <string name="home_recent_activity_title">Workspace Activity Preview</string>
+    <string name="snackbar_business_switched">Active business updated and local cache refreshed.</string>
+    <string name="snackbar_branch_switched">Active branch filter updated.</string>
 </resources>

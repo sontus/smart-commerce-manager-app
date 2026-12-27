@@ -8,6 +8,10 @@ data class UserProfile(
     val name: String,
     val email: String,
     val roleLabel: String,
+    val phone: String? = null,
+    val avatarUrl: String? = null,
+    val createdAt: String? = null,
+    val emailVerified: Boolean = false,
 )
 
 sealed interface AuthSessionState {
@@ -56,6 +60,7 @@ interface AuthRepository {
     val isBackendConfigured: Boolean
     suspend fun restoreSession()
     suspend fun signIn(email: String, password: String): AppResult<UserProfile>
+    suspend fun refreshProfile(): AppResult<UserProfile>
     suspend fun enterPrototypeInspectionSession()
     suspend fun signOut()
     suspend fun handleSessionExpired()

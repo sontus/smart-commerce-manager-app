@@ -82,9 +82,10 @@ fun ScmSurfaceCard(
     contentPadding: Dp = ScmSpacing.md,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val border = BorderStroke(1.dp, ScmTheme.semanticColors.cardBorder)
+    val border = BorderStroke(ScmTheme.dimens.cardBorderWidth, ScmTheme.semanticColors.cardBorder)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     val shape = MaterialTheme.shapes.medium
+    val elevation = CardDefaults.cardElevation(defaultElevation = ScmTheme.dimens.cardElevation)
 
     if (onClick != null) {
         Card(
@@ -93,7 +94,7 @@ fun ScmSurfaceCard(
             shape = shape,
             colors = colors,
             border = border,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = elevation,
         ) {
             Column(
                 modifier = Modifier
@@ -108,7 +109,7 @@ fun ScmSurfaceCard(
             shape = shape,
             colors = colors,
             border = border,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            elevation = elevation,
         ) {
             Column(
                 modifier = Modifier
@@ -419,6 +420,7 @@ fun ScmConfirmDialog(
     body: String,
     confirmLabel: String = stringResource(R.string.action_confirm),
     cancelLabel: String = stringResource(R.string.action_cancel),
+    isDestructive: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -440,6 +442,14 @@ fun ScmConfirmDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
+                colors = if (isDestructive) {
+                    androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = ScmTheme.semanticColors.danger,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    )
+                } else {
+                    androidx.compose.material3.ButtonDefaults.buttonColors()
+                },
                 modifier = Modifier.testTag("confirm_dialog_accept"),
             ) {
                 Text(text = confirmLabel)

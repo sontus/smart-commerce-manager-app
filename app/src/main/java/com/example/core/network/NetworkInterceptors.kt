@@ -19,6 +19,7 @@ object ApiHeaders {
     const val BUSINESS_ID = "X-Business-ID"
     const val BRANCH_ID = "X-Branch-ID"
     const val IDEMPOTENCY_KEY = "Idempotency-Key"
+    const val NGROK_SKIP_WARNING = "ngrok-skip-browser-warning"
     const val REQUIRE_IDEMPOTENCY = "X-Internal-Idempotent"
     const val SKIP_AUTH = "X-Internal-Skip-Auth"
     const val SKIP_TENANT = "X-Internal-Skip-Tenant"
@@ -40,18 +41,23 @@ class BackendConfigurationInterceptor(
 }
 
 /**
- * Attaches Accept: application/json and active Accept-Language on every Laravel API call.
+ * Attaches Accept: application/json, Accept-Language, and ngrok-skip-browser-warning (for ngrok tunnels)
+ * on every Laravel API call.
  */
 class StandardHeadersInterceptor(
     private val tenantContextProvider: TenantContextProvider,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
+        val original = chain.request()
         val lang = tenantContextProvider.current().language.tag
-        val request = chain.request().newBuilder()
+        val builder = original.newBuilder()
             .header(ApiHeaders.ACCEPT, "application/json")
             .header(ApiHeaders.ACCEPT_LANGUAGE, lang)
-            .build()
-        return chain.proceed(request)
+
+        if (original.url.host.contains("ngrok", ignoreCase = true)) {
+            builder.header(ApiHeaders.NGROK_SKIP_WARNING, "true")
+        }
+        return chain.proceed(builder.build())
     }
 }
 

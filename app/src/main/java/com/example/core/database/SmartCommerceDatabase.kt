@@ -42,6 +42,9 @@ data class CachedBranchEntity(
     val name: String,
     val code: String,
     val city: String,
+    val phone: String = "",
+    val address: String = "",
+    val status: String = "active",
     val isDefault: Boolean,
     val cachedAtEpochMs: Long,
 )
@@ -108,7 +111,7 @@ interface TenantRecordCacheDao {
         CachedBranchEntity::class,
         CachedTenantRecordEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class SmartCommerceDatabase : RoomDatabase() {

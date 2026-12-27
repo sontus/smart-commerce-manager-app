@@ -36,17 +36,34 @@ class FcmTokenSyncWorker @AssistedInject constructor(
     private val preferencesRepository: AppPreferencesRepository,
     private val tokenStorage: SecureTokenStorage,
     private val apiConfig: ApiConfig,
+    private val dashboardApiService: com.example.feature.dashboard.data.remote.DashboardApiService,
+    private val safeApiExecutor: com.example.core.network.SafeApiExecutor,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
         val pendingToken = preferencesRepository.preferencesFlow.first().pendingFcmToken
         if (pendingToken.isNullOrBlank()) return Result.success()
-        if (!apiConfig.isConfigured || tokenStorage.getToken().isNullOrBlank()) {
-            // Retain pending token until user signs in and Laravel API docs are bound.
+        val authToken = tokenStorage.getToken()
+        if (!apiConfig.isConfigured || authToken.isNullOrBlank() || authToken == "scm_stage1_prototype_preview_token") {
             return Result.success()
         }
-        // Stage 8 will invoke the documented Laravel FCM device-registration endpoint here.
-        return Result.success()
+        val deviceName = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim()
+        val result = safeApiExecutor.execute {
+            dashboardApiService.registerDeviceToken(
+                com.example.feature.dashboard.data.remote.DeviceTokenRequestDto(
+                    token = pendingToken,
+                    platform = "android",
+                    deviceName = deviceName,
+                ),
+            )
+        }
+        return when (result) {
+            is com.example.core.common.AppResult.Success -> {
+                preferencesRepository.setPendingFcmToken(null)
+                Result.success()
+            }
+            is com.example.core.common.AppResult.Error -> Result.retry()
+        }
     }
 
     companion object {

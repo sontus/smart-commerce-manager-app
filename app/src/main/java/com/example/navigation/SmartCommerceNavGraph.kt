@@ -34,8 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,6 +76,16 @@ import com.example.feature.shell.presentation.PosShellScreen
 import com.example.feature.shell.presentation.ProductsShellScreen
 import com.example.feature.shell.presentation.ReportsShellScreen
 import com.example.feature.shell.presentation.WorkspaceUiState
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.IconButton
+import com.example.feature.auth.presentation.UserProfileScreen
+import com.example.feature.business.presentation.BranchManagementScreen
+import com.example.feature.business.presentation.BusinessManagementScreen
+import com.example.feature.catalog.presentation.ProductsLiveScreen
+import com.example.feature.dashboard.presentation.ReportsLiveScreen
+import com.example.feature.pos.presentation.PosLiveScreen
 import kotlinx.serialization.Serializable
 
 /**
@@ -86,6 +98,9 @@ sealed interface ScmRoute {
     @Serializable data object Reports : ScmRoute
     @Serializable data object More : ScmRoute
     @Serializable data class ModuleDetail(val moduleKey: String) : ScmRoute
+    @Serializable data object BusinessManagement : ScmRoute
+    @Serializable data object BranchManagement : ScmRoute
+    @Serializable data object UserProfile : ScmRoute
 }
 
 private data class TopLevelDestination(
@@ -114,10 +129,17 @@ fun SmartCommerceRoot(
     onSwitchBranch: (String?) -> Unit,
     onSignOut: () -> Unit,
 ) {
-    when (val session = workspaceState.sessionState) {
-        AuthSessionState.Checking -> {
+    val guardDestination = NavigationGuardEvaluator.evaluate(
+        sessionState = workspaceState.sessionState,
+        activeBusinessId = workspaceState.activeTenant.business?.id,
+    )
+
+    when (guardDestination) {
+        NavigationGuardDestination.SESSION_LOADING -> {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("session_loading_guard"),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
@@ -133,16 +155,24 @@ fun SmartCommerceRoot(
                 }
             }
         }
-        is AuthSessionState.Unauthenticated -> {
+        NavigationGuardDestination.AUTH_LOGIN -> {
+            val expired = (workspaceState.sessionState as? AuthSessionState.Unauthenticated)?.sessionExpiredNotice == true
             LoginRoute(
-                sessionExpiredNotice = session.sessionExpiredNotice,
+                sessionExpiredNotice = expired,
                 language = workspaceState.preferences.language,
                 themeMode = workspaceState.preferences.themeMode,
                 onSelectLanguage = onSelectLanguage,
                 onToggleTheme = onToggleLightDark,
             )
         }
-        is AuthSessionState.Authenticated -> {
+        NavigationGuardDestination.BUSINESS_SELECTION -> {
+            BusinessSelectionGuardScreen(
+                businesses = workspaceState.businesses,
+                onSelectBusiness = onSwitchBusiness,
+                onSignOut = onSignOut,
+            )
+        }
+        NavigationGuardDestination.WORKSPACE_SHELL -> {
             AuthenticatedWorkspaceShell(
                 workspaceState = workspaceState,
                 onSelectLanguage = onSelectLanguage,
@@ -150,6 +180,7 @@ fun SmartCommerceRoot(
                 onSwitchBusiness = onSwitchBusiness,
                 onSwitchBranch = onSwitchBranch,
                 onSignOut = onSignOut,
+                useLiveViewModels = !workspaceState.activeTenant.isPrototypeSession,
             )
         }
     }
@@ -157,18 +188,23 @@ fun SmartCommerceRoot(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AuthenticatedWorkspaceShell(
+fun AuthenticatedWorkspaceShell(
     workspaceState: WorkspaceUiState,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSwitchBusiness: (String) -> Unit,
     onSwitchBranch: (String?) -> Unit,
     onSignOut: () -> Unit,
+    useLiveViewModels: Boolean = false,
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     var showBusinessSwitcher by remember { mutableStateOf(false) }
+    val snackbarController = com.example.core.designsystem.rememberScmSnackbarController()
+    val businessSwitchedMsg = stringResource(R.string.snackbar_business_switched)
+    val branchSwitchedMsg = stringResource(R.string.snackbar_branch_switched)
+    val isDesignPreview = workspaceState.activeTenant.isPrototypeSession
 
     val isTopLevelRoute = topLevelDestinations.any { dest ->
         currentDestination?.hasRoute(dest.route::class) == true
@@ -190,18 +226,35 @@ private fun AuthenticatedWorkspaceShell(
             branches = workspaceState.branches,
             activeBusinessId = workspaceState.activeTenant.business?.id,
             activeBranchId = workspaceState.activeTenant.branch?.id,
-            onSwitchBusiness = onSwitchBusiness,
-            onSwitchBranch = onSwitchBranch,
+            onSwitchBusiness = { id ->
+                onSwitchBusiness(id)
+                snackbarController.show(
+                    message = businessSwitchedMsg,
+                    tone = com.example.core.designsystem.ScmSnackbarTone.SUCCESS,
+                )
+            },
+            onSwitchBranch = { id ->
+                onSwitchBranch(id)
+                snackbarController.show(
+                    message = branchSwitchedMsg,
+                    tone = com.example.core.designsystem.ScmSnackbarTone.INFO,
+                )
+            },
             onDismiss = { showBusinessSwitcher = false },
         )
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 600.dp
+        val useNavigationRail = maxWidth >= com.example.ui.theme.ScmTheme.dimens.tabletNavigationRailBreakpoint
 
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = {
+                com.example.core.designsystem.ScmSnackbarHost(
+                    hostState = snackbarController.hostState,
+                )
+            },
             topBar = {
                 if (isTopLevelRoute) {
                     TopAppBar(
@@ -254,6 +307,34 @@ private fun AuthenticatedWorkspaceShell(
                                 }
                             }
                         },
+                        actions = {
+                            IconButton(
+                                onClick = {
+                                    navController.navigate(ScmRoute.ModuleDetail(ModuleId.NOTIFICATIONS.key))
+                                },
+                                modifier = Modifier.testTag("topbar_notifications_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Notifications,
+                                    contentDescription = stringResource(R.string.mod_notifications),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (useLiveViewModels) {
+                                        navController.navigate(ScmRoute.UserProfile)
+                                    } else {
+                                        navController.navigate(ScmRoute.ModuleDetail(ModuleId.USER_PROFILE.key))
+                                    }
+                                },
+                                modifier = Modifier.testTag("topbar_profile_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle,
+                                    contentDescription = stringResource(R.string.mod_user_profile),
+                                )
+                            }
+                        },
                     )
                 }
             },
@@ -280,6 +361,13 @@ private fun AuthenticatedWorkspaceShell(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                                 modifier = Modifier.testTag(dest.testTag),
                             )
                         }
@@ -309,9 +397,41 @@ private fun AuthenticatedWorkspaceShell(
                                     )
                                 },
                                 label = { Text(stringResource(dest.labelRes)) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                                 modifier = Modifier.testTag(dest.testTag),
                             )
                         }
+                    }
+                }
+
+                val activeBusiness = workspaceState.activeTenant.business
+                val activeBranch = workspaceState.activeTenant.branch
+                val activeCurrency = activeBusiness?.currencyCode ?: "BDT"
+
+                val openModuleRoute: (ModuleId) -> Unit = { module ->
+                    if (useLiveViewModels) {
+                        when (module) {
+                            ModuleId.BUSINESS_MANAGEMENT,
+                            ModuleId.BUSINESS_SETTINGS,
+                            -> navController.navigate(ScmRoute.BusinessManagement)
+                            ModuleId.BRANCH_MANAGEMENT -> navController.navigate(ScmRoute.BranchManagement)
+                            ModuleId.USER_PROFILE,
+                            ModuleId.AUTHENTICATION,
+                            -> navController.navigate(ScmRoute.UserProfile)
+                            ModuleId.DASHBOARD -> navigateToTopLevel(ScmRoute.Home)
+                            ModuleId.REPORTS_ANALYTICS -> navigateToTopLevel(ScmRoute.Reports)
+                            ModuleId.POS -> navigateToTopLevel(ScmRoute.Pos)
+                            ModuleId.PRODUCTS -> navigateToTopLevel(ScmRoute.Products)
+                            else -> navController.navigate(ScmRoute.ModuleDetail(module.key))
+                        }
+                    } else {
+                        navController.navigate(ScmRoute.ModuleDetail(module.key))
                     }
                 }
 
@@ -327,35 +447,105 @@ private fun AuthenticatedWorkspaceShell(
                             onNavigateToProducts = { navigateToTopLevel(ScmRoute.Products) },
                             onNavigateToPos = { navigateToTopLevel(ScmRoute.Pos) },
                             onNavigateToMore = { navigateToTopLevel(ScmRoute.More) },
+                            onOpenBusinessManagement = { openModuleRoute(ModuleId.BUSINESS_MANAGEMENT) },
+                            onOpenBranchManagement = { openModuleRoute(ModuleId.BRANCH_MANAGEMENT) },
+                            onOpenProfile = { openModuleRoute(ModuleId.USER_PROFILE) },
+                            onOpenNotifications = { openModuleRoute(ModuleId.NOTIFICATIONS) },
+                            onOpenSubscription = { openModuleRoute(ModuleId.SUBSCRIPTION_BILLING) },
+                            enableLiveDashboard = useLiveViewModels,
                         )
                     }
                     composable<ScmRoute.Products> {
-                        ProductsShellScreen(
-                            onOpenModule = { module ->
-                                navController.navigate(ScmRoute.ModuleDetail(module.key))
-                            },
-                        )
+                        if (useLiveViewModels) {
+                            ProductsLiveScreen(
+                                businessId = activeBusiness?.id,
+                                currencyCode = activeCurrency,
+                                isDesignPreview = isDesignPreview,
+                                onOpenModule = openModuleRoute,
+                                onShowSnackbar = { msg, tone ->
+                                    snackbarController.show(message = msg, tone = tone)
+                                },
+                            )
+                        } else {
+                            ProductsShellScreen(
+                                isDesignPreview = isDesignPreview,
+                                onOpenModule = openModuleRoute,
+                            )
+                        }
                     }
                     composable<ScmRoute.Pos> {
-                        PosShellScreen(
-                            onOpenModule = { module ->
-                                navController.navigate(ScmRoute.ModuleDetail(module.key))
-                            },
-                        )
+                        if (useLiveViewModels) {
+                            PosLiveScreen(
+                                businessId = activeBusiness?.id,
+                                branchId = activeBranch?.id,
+                                currencyCode = activeCurrency,
+                                isDesignPreview = isDesignPreview,
+                                onOpenModule = openModuleRoute,
+                                onShowSnackbar = { msg, tone ->
+                                    snackbarController.show(message = msg, tone = tone)
+                                },
+                            )
+                        } else {
+                            PosShellScreen(
+                                isDesignPreview = isDesignPreview,
+                                onOpenModule = openModuleRoute,
+                            )
+                        }
                     }
                     composable<ScmRoute.Reports> {
-                        ReportsShellScreen()
+                        if (useLiveViewModels) {
+                            ReportsLiveScreen(
+                                businessId = activeBusiness?.id,
+                                branchId = activeBranch?.id,
+                                isDesignPreview = isDesignPreview,
+                            )
+                        } else {
+                            ReportsShellScreen(
+                                isDesignPreview = isDesignPreview,
+                                onOpenModule = openModuleRoute,
+                            )
+                        }
                     }
                     composable<ScmRoute.More> {
                         MoreScreen(
                             workspaceState = workspaceState,
                             onSelectLanguage = onSelectLanguage,
                             onSelectThemeMode = onSelectThemeMode,
-                            onOpenBusinessSwitcher = { showBusinessSwitcher = true },
-                            onOpenModule = { module ->
-                                navController.navigate(ScmRoute.ModuleDetail(module.key))
-                            },
+                            onOpenModule = openModuleRoute,
                             onSignOut = onSignOut,
+                        )
+                    }
+                    composable<ScmRoute.BusinessManagement> {
+                        BusinessManagementScreen(
+                            onNavigateBack = { navController.popBackStack() },
+                            onShowSnackbar = { msg, tone ->
+                                snackbarController.show(message = msg, tone = tone)
+                            },
+                        )
+                    }
+                    composable<ScmRoute.BranchManagement> {
+                        BranchManagementScreen(
+                            activeBranchId = activeBranch?.id,
+                            onSelectBranch = { branchId ->
+                                onSwitchBranch(branchId)
+                                snackbarController.show(
+                                    message = branchSwitchedMsg,
+                                    tone = com.example.core.designsystem.ScmSnackbarTone.INFO,
+                                )
+                            },
+                            onNavigateBack = { navController.popBackStack() },
+                            onShowSnackbar = { msg, tone ->
+                                snackbarController.show(message = msg, tone = tone)
+                            },
+                        )
+                    }
+                    composable<ScmRoute.UserProfile> {
+                        UserProfileScreen(
+                            onNavigateBack = { navController.popBackStack() },
+                            onSignOut = onSignOut,
+                            onShowSnackbar = { msg, tone ->
+                                snackbarController.show(message = msg, tone = tone)
+                            },
                         )
                     }
                     composable<ScmRoute.ModuleDetail> { backStackEntry ->
@@ -363,7 +553,12 @@ private fun AuthenticatedWorkspaceShell(
                         val module = ModuleId.fromKey(detail.moduleKey) ?: ModuleId.DASHBOARD
                         ModuleDetailScreen(
                             module = module,
+                            isDesignPreview = isDesignPreview,
                             onNavigateBack = { navController.popBackStack() },
+                            onShowSnackbar = { msg, tone ->
+                                snackbarController.show(message = msg, tone = tone)
+                            },
+                            enableLiveApi = useLiveViewModels,
                         )
                     }
                 }

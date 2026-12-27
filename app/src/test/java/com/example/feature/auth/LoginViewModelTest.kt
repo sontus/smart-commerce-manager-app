@@ -111,5 +111,7 @@ class LoginViewModelTest {
 
         override suspend fun signOut() = Unit
         override suspend fun handleSessionExpired() = Unit
+        override suspend fun refreshProfile(): AppResult<UserProfile> =
+            AppResult.Error(ApiError.BackendNotConfigured())
     }
 }

@@ -15,17 +15,13 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.smartcommerce.kxrvmt"
+    applicationId = "com.smartcommerce.manager"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
     versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-    // Public non-secret backend URL placeholder — set your Laravel 13 HTTPS base URL
-    // once your API documentation is attached. Never store passwords or secrets here.
-    buildConfigField("String", "API_BASE_URL", "\"\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -51,11 +47,20 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Production HTTPS API configuration injected at build time (zero hardcoded secrets).
+      val prodBaseUrl = System.getenv("SCM_PROD_API_BASE_URL") ?: ""
+      buildConfigField("String", "API_ENV", "\"production\"")
+      buildConfigField("String", "API_BASE_URL", "\"$prodBaseUrl\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // Development Laravel 13 HTTPS API configuration (non-secret public endpoint).
+      val devBaseUrl = System.getenv("SCM_DEV_API_BASE_URL")
+        ?: "https://daydream-vendor-pacify.ngrok-free.dev/api/v1/"
+      buildConfigField("String", "API_ENV", "\"development\"")
+      buildConfigField("String", "API_BASE_URL", "\"$devBaseUrl\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")

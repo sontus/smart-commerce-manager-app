@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -197,6 +198,7 @@ fun LoginScreen(
                                         colors = listOf(
                                             ScmTheme.semanticColors.heroGradientStart,
                                             ScmTheme.semanticColors.heroGradientEnd,
+                                            ScmTheme.semanticColors.heroGradientAccent,
                                         ),
                                     ),
                                 )
@@ -215,12 +217,12 @@ fun LoginScreen(
                                 Text(
                                     text = stringResource(R.string.app_name),
                                     style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = Color.White,
                                 )
                                 Text(
                                     text = stringResource(R.string.app_tagline),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
+                                    color = Color.White.copy(alpha = 0.88f),
                                 )
                             }
                         }

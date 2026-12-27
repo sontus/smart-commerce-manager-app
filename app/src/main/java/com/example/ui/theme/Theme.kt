@@ -16,30 +16,30 @@ import com.example.core.common.AppLanguage
 import com.example.core.common.ThemeMode
 
 private val LightColorScheme = lightColorScheme(
-    primary = CobaltBlue500,
+    primary = PrimaryLight,
     onPrimary = Color.White,
-    primaryContainer = CobaltBlue50,
-    onPrimaryContainer = CobaltBlue700,
-    secondary = Slate700,
+    primaryContainer = PrimarySoftLight,
+    onPrimaryContainer = PrimaryHoverLight,
+    secondary = TextSecondaryLight,
     onSecondary = Color.White,
-    secondaryContainer = Slate100,
-    onSecondaryContainer = Slate900,
-    tertiary = Teal600,
+    secondaryContainer = BgElevatedLight,
+    onSecondaryContainer = TextPrimaryLight,
+    tertiary = AccentLight,
     onTertiary = Color.White,
-    tertiaryContainer = Teal100,
-    onTertiaryContainer = TealDarkContainer,
-    background = Porcelain50,
-    onBackground = Slate900,
-    surface = Color.White,
-    onSurface = Slate900,
-    surfaceVariant = Slate100,
-    onSurfaceVariant = Slate600,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Porcelain50,
-    surfaceContainer = Slate100,
-    surfaceContainerHigh = Slate200,
-    outline = Slate300,
-    outlineVariant = Slate200,
+    tertiaryContainer = AccentSoftLight,
+    onTertiaryContainer = AccentLight,
+    background = BgCanvasLight,
+    onBackground = TextPrimaryLight,
+    surface = BgSurfaceLight,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = BgElevatedLight,
+    onSurfaceVariant = TextSecondaryLight,
+    surfaceContainerLowest = BgSurfaceLight,
+    surfaceContainerLow = BgCanvasLight,
+    surfaceContainer = BgElevatedLight,
+    surfaceContainerHigh = BorderDefaultLight,
+    outline = BorderStrongLight,
+    outlineVariant = BorderDefaultLight,
     error = DangerLight,
     onError = Color.White,
     errorContainer = DangerContainerLight,
@@ -47,32 +47,32 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = CobaltBlueDarkPrimary,
-    onPrimary = DarkCanvas,
-    primaryContainer = CobaltBlueDarkContainer,
-    onPrimaryContainer = CobaltBlue100,
-    secondary = Slate300,
-    onSecondary = DarkCanvas,
-    secondaryContainer = DarkSurfaceHigh,
-    onSecondaryContainer = Slate100,
-    tertiary = TealDarkPrimary,
-    onTertiary = DarkCanvas,
-    tertiaryContainer = TealDarkContainer,
-    onTertiaryContainer = Teal100,
-    background = DarkCanvas,
-    onBackground = Slate100,
-    surface = DarkSurface,
-    onSurface = Slate100,
-    surfaceVariant = DarkSurfaceHigh,
-    onSurfaceVariant = Slate300,
-    surfaceContainerLowest = DarkCanvas,
-    surfaceContainerLow = DarkSurface,
-    surfaceContainer = DarkSurfaceHigh,
-    surfaceContainerHigh = Color(0xFF21304F),
-    outline = DarkOutline,
-    outlineVariant = Color(0xFF1F2B46),
+    primary = PrimaryDark,
+    onPrimary = BgCanvasDark,
+    primaryContainer = PrimarySoftDark,
+    onPrimaryContainer = PrimaryHoverDark,
+    secondary = TextSecondaryDark,
+    onSecondary = BgCanvasDark,
+    secondaryContainer = BgElevatedDark,
+    onSecondaryContainer = TextPrimaryDark,
+    tertiary = AccentDark,
+    onTertiary = BgCanvasDark,
+    tertiaryContainer = AccentSoftDark,
+    onTertiaryContainer = AccentDark,
+    background = BgCanvasDark,
+    onBackground = TextPrimaryDark,
+    surface = BgSurfaceDark,
+    onSurface = TextPrimaryDark,
+    surfaceVariant = BgElevatedDark,
+    onSurfaceVariant = TextSecondaryDark,
+    surfaceContainerLowest = BgCanvasDark,
+    surfaceContainerLow = BgSurfaceDark,
+    surfaceContainer = BgElevatedDark,
+    surfaceContainerHigh = BorderStrongDark,
+    outline = BorderStrongDark,
+    outlineVariant = BorderDefaultDark,
     error = DangerDark,
-    onError = DarkCanvas,
+    onError = BgCanvasDark,
     errorContainer = DangerContainerDark,
     onErrorContainer = DangerDark,
 )
@@ -85,9 +85,13 @@ data class ScmSemanticColors(
     val warningContainer: Color,
     val danger: Color,
     val dangerContainer: Color,
+    val mutedText: Color,
     val cardBorder: Color,
+    val strongBorder: Color,
     val heroGradientStart: Color,
     val heroGradientEnd: Color,
+    val heroGradientAccent: Color,
+    val navyHeader: Color,
 )
 
 private val LightSemanticColors = ScmSemanticColors(
@@ -97,9 +101,13 @@ private val LightSemanticColors = ScmSemanticColors(
     warningContainer = WarningContainerLight,
     danger = DangerLight,
     dangerContainer = DangerContainerLight,
-    cardBorder = Slate200,
-    heroGradientStart = CobaltBlue500,
-    heroGradientEnd = CobaltBlue700,
+    mutedText = TextMutedLight,
+    cardBorder = BorderDefaultLight,
+    strongBorder = BorderStrongLight,
+    heroGradientStart = TextPrimaryLight,
+    heroGradientEnd = PrimaryHoverLight,
+    heroGradientAccent = AccentLight,
+    navyHeader = TextPrimaryLight,
 )
 
 private val DarkSemanticColors = ScmSemanticColors(
@@ -109,9 +117,13 @@ private val DarkSemanticColors = ScmSemanticColors(
     warningContainer = WarningContainerDark,
     danger = DangerDark,
     dangerContainer = DangerContainerDark,
-    cardBorder = DarkOutline,
-    heroGradientStart = Color(0xFF123686),
-    heroGradientEnd = Color(0xFF0A1F4D),
+    mutedText = TextMutedDark,
+    cardBorder = BorderDefaultDark,
+    strongBorder = BorderStrongDark,
+    heroGradientStart = BgCanvasDark,
+    heroGradientEnd = PrimaryDark,
+    heroGradientAccent = AccentDark,
+    navyHeader = BgCanvasDark,
 )
 
 val LocalScmSemanticColors = staticCompositionLocalOf { LightSemanticColors }
@@ -128,6 +140,10 @@ object ScmTheme {
     val semanticColors: ScmSemanticColors
         @Composable
         get() = LocalScmSemanticColors.current
+
+    val dimens: ScmDimens
+        @Composable
+        get() = LocalScmDimens.current
 }
 
 @Composable
@@ -145,8 +161,12 @@ fun SmartCommerceTheme(
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
     val typography = buildAppTypography(language)
+    val dimens = ScmDimens()
 
-    CompositionLocalProvider(LocalScmSemanticColors provides semanticColors) {
+    CompositionLocalProvider(
+        LocalScmSemanticColors provides semanticColors,
+        LocalScmDimens provides dimens,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,

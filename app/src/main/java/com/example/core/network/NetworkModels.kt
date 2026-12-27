@@ -8,15 +8,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+enum class ApiEnvironment(val wireName: String) {
+    DEVELOPMENT("development"),
+    PRODUCTION("production"),
+    ;
+
+    companion object {
+        fun fromWireName(raw: String): ApiEnvironment = when (raw.lowercase()) {
+            "production", "prod" -> PRODUCTION
+            else -> DEVELOPMENT
+        }
+    }
+}
+
 /**
- * Holds the public Laravel 13 HTTPS API base URL configuration.
+ * Holds the public Laravel 13 HTTPS API base URL and build environment configuration.
  * Never fabricates or guesses endpoints when unconfigured.
  */
 data class ApiConfig(
     val baseUrl: String = BuildConfig.API_BASE_URL,
+    val environment: ApiEnvironment = ApiEnvironment.fromWireName(BuildConfig.API_ENV),
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && isValidHttpsUrl(baseUrl)
+
+    val isDevelopment: Boolean
+        get() = environment == ApiEnvironment.DEVELOPMENT
 
     val normalizedBaseUrl: String
         get() = if (isConfigured) {
