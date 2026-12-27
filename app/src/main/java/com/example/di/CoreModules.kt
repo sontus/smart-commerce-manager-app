@@ -9,9 +9,12 @@ import com.example.core.database.SmartCommerceDatabase
 import com.example.core.database.TenantRecordCacheDao
 import com.example.core.datastore.AppPreferencesDataStore
 import com.example.core.datastore.AppPreferencesRepository
+import com.example.core.network.AndroidNetworkMonitor
 import com.example.core.network.ApiConfig
 import com.example.core.network.BackendConfigurationInterceptor
 import com.example.core.network.IdempotencyInterceptor
+import com.example.core.network.NetworkConnectivityInterceptor
+import com.example.core.network.NetworkMonitor
 import com.example.core.network.SafeLoggingInterceptor
 import com.example.core.network.SanctumAuthInterceptor
 import com.example.core.network.StandardHeadersInterceptor
@@ -54,6 +57,10 @@ abstract class CoreBindingsModule {
     @Binds
     @Singleton
     abstract fun bindDispatcherProvider(impl: DefaultDispatcherProvider): DispatcherProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor
 }
 
 @Module
@@ -74,13 +81,17 @@ object CoreProvidesModule {
     @Singleton
     fun provideOkHttpClient(
         apiConfig: ApiConfig,
+        networkMonitor: NetworkMonitor,
         tokenStorage: SecureTokenStorage,
         tenantContextProvider: TenantContextProvider,
     ): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(45, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .addInterceptor(BackendConfigurationInterceptor(apiConfig))
+        .addInterceptor(NetworkConnectivityInterceptor(networkMonitor))
         .addInterceptor(StandardHeadersInterceptor(tenantContextProvider))
         .addInterceptor(SanctumAuthInterceptor(tokenStorage))
         .addInterceptor(TenantContextInterceptor(tenantContextProvider))

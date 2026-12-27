@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,6 +39,8 @@ class AuthRepositoryImpl @Inject constructor(
 
     private val _sessionState = MutableStateFlow<AuthSessionState>(AuthSessionState.Checking)
     override val sessionState: StateFlow<AuthSessionState> = _sessionState.asStateFlow()
+
+    private val loginInFlight = AtomicBoolean(false)
 
     override val isBackendConfigured: Boolean
         get() = apiConfig.isConfigured
@@ -113,39 +116,46 @@ class AuthRepositoryImpl @Inject constructor(
         if (!apiConfig.isConfigured) {
             return AppResult.Error(ApiError.BackendNotConfigured())
         }
-
-        val deviceName = buildDeviceName()
-        val response = safeApiExecutor.execute {
-            authApiService.login(
-                LoginRequestDto(
-                    email = email.trim(),
-                    password = password,
-                    deviceName = deviceName,
-                ),
-            )
+        if (!loginInFlight.compareAndSet(false, true)) {
+            return AppResult.Error(ApiError.Validation("A sign-in request is already in progress."))
         }
 
-        return when (response) {
-            is AppResult.Error -> response
-            is AppResult.Success -> {
-                val data = LaravelJson.unwrapDataMap(response.data)
-                val token = LaravelJson.stringOf(data, "token", "access_token", "plain_text_token")
-                    ?: LaravelJson.stringOf(response.data, "token", "access_token")
-                    ?: return AppResult.Error(ApiError.ServerError(500, "Authentication token missing from server response."))
-
-                tokenStorage.saveToken(token)
-                val user = parseUserProfile(response.data, fallbackEmail = email.trim())
-
-                // Refresh user businesses, branches, and permissions under the live Sanctum token
-                businessRepository.refreshBusinessesFromBackend()
-
-                _sessionState.value = AuthSessionState.Authenticated(
-                    user = user,
-                    isPrototypeSession = false,
+        try {
+            val deviceName = buildDeviceName()
+            val response = safeApiExecutor.execute(emitSessionExpiryOn401 = false) {
+                authApiService.login(
+                    LoginRequestDto(
+                        email = email.trim(),
+                        password = password,
+                        deviceName = deviceName,
+                    ),
                 )
-                syncPendingFcmTokenBestEffort()
-                AppResult.Success(user)
             }
+
+            return when (response) {
+                is AppResult.Error -> response
+                is AppResult.Success -> {
+                    val data = LaravelJson.unwrapDataMap(response.data)
+                    val token = LaravelJson.stringOf(data, "token", "access_token", "plain_text_token")
+                        ?: LaravelJson.stringOf(response.data, "token", "access_token")
+                        ?: return AppResult.Error(ApiError.ServerError(500, "Authentication token missing from server response."))
+
+                    tokenStorage.saveToken(token)
+                    val user = parseUserProfile(response.data, fallbackEmail = email.trim())
+
+                    // Refresh user businesses, branches, and permissions under the live Sanctum token
+                    businessRepository.refreshBusinessesFromBackend()
+
+                    _sessionState.value = AuthSessionState.Authenticated(
+                        user = user,
+                        isPrototypeSession = false,
+                    )
+                    syncPendingFcmTokenBestEffort()
+                    AppResult.Success(user)
+                }
+            }
+        } finally {
+            loginInFlight.set(false)
         }
     }
 

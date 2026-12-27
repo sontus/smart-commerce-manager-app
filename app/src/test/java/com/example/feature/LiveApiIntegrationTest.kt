@@ -216,6 +216,16 @@ class LiveApiIntegrationTest {
         assertEquals("101", tenantContext.current().businessId)
         assertTrue(businessRepo.activePermissionsFlow.value.contains("pos.access"))
 
+        // Verify /login never sent stale Authorization or X-Business-ID headers
+        val loginReq = requests.first { it.path == "/api/v1/login" }
+        assertEquals(null, loginReq.getHeader(ApiHeaders.AUTHORIZATION))
+        assertEquals(null, loginReq.getHeader(ApiHeaders.BUSINESS_ID))
+
+        // Verify GET /me current-user profile retrieval
+        val profileRes = authRepo.refreshProfile()
+        assertTrue(profileRes is AppResult.Success)
+        assertTrue(requests.any { it.path == "/api/v1/me" && it.getHeader(ApiHeaders.AUTHORIZATION) == "Bearer sanctum_live_token_abc" })
+
         // Seed operational record under business 101 and switch to 202 -> must call POST /businesses/202/switch and purge cache
         database.tenantRecordCacheDao().upsertRecords(
             listOf(CachedTenantRecordEntity("101", "products", "p1", "{}", 1L)),
@@ -229,6 +239,48 @@ class LiveApiIntegrationTest {
         authRepo.signOut()
         assertTrue(authRepo.sessionState.value is AuthSessionState.Unauthenticated)
         assertTrue(requests.any { it.path == "/api/v1/logout" && it.method == "POST" })
+    }
+
+    @Test
+    fun `401 during session restore clears encrypted token, wipes tenant cache, and flags session expiration`() = runBlocking {
+        tokenStorage.saveToken("expired_sanctum_token")
+        database.tenantRecordCacheDao().upsertRecords(
+            listOf(CachedTenantRecordEntity("101", "products", "p1", "{}", 1L)),
+        )
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return MockResponse()
+                    .setResponseCode(401)
+                    .setBody("""{"message":"Unauthenticated."}""")
+            }
+        }
+
+        val businessRepo = BusinessRepositoryImpl(
+            businessCacheDao = database.businessCacheDao(),
+            tenantCacheCleaner = TenantCacheCleaner(database),
+            preferencesRepository = prefsRepo,
+            tenantContextProvider = tenantContext,
+            apiConfig = apiConfig,
+            businessApiService = retrofit.create(BusinessApiService::class.java),
+            safeApiExecutor = safeApiExecutor,
+        )
+        val authRepo = AuthRepositoryImpl(
+            tokenStorage = tokenStorage,
+            businessRepository = businessRepo,
+            preferencesRepository = prefsRepo,
+            tenantContextProvider = tenantContext,
+            apiConfig = apiConfig,
+            authApiService = retrofit.create(AuthApiService::class.java),
+            dashboardApiService = retrofit.create(DashboardApiService::class.java),
+            safeApiExecutor = safeApiExecutor,
+        )
+
+        authRepo.restoreSession()
+
+        assertEquals(null, tokenStorage.getToken())
+        assertTrue(database.tenantRecordCacheDao().observeRecords("101", "products").first().isEmpty())
+        val state = authRepo.sessionState.value as AuthSessionState.Unauthenticated
+        assertTrue(state.sessionExpiredNotice)
     }
 
     @Test

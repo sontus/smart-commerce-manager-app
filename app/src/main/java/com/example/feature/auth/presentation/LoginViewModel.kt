@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.common.ApiError
 import com.example.core.common.AppResult
+import com.example.core.network.NetworkMonitor
 import com.example.feature.auth.domain.AuthFormValidator
 import com.example.feature.auth.domain.AuthRepository
 import com.example.feature.auth.domain.EmailValidationError
 import com.example.feature.auth.domain.PasswordValidationError
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +23,7 @@ data class LoginUiState(
     val password: String = "",
     val isPasswordVisible: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isOffline: Boolean = false,
     val isBackendConfigured: Boolean = false,
     val emailError: EmailValidationError? = null,
     val passwordError: PasswordValidationError? = null,
@@ -31,12 +34,26 @@ data class LoginUiState(
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        LoginUiState(isBackendConfigured = authRepository.isBackendConfigured),
+        LoginUiState(
+            isOffline = !networkMonitor.isOnline.value,
+            isBackendConfigured = authRepository.isBackendConfigured,
+        ),
     )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    private var activeSignInJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            networkMonitor.isOnline.collect { online ->
+                _uiState.update { it.copy(isOffline = !online) }
+            }
+        }
+    }
 
     fun onEmailChanged(value: String) {
         _uiState.update { state ->
@@ -66,6 +83,10 @@ class LoginViewModel @Inject constructor(
 
     fun onSignInClicked() {
         val current = _uiState.value
+        if (current.isSubmitting || activeSignInJob?.isActive == true) {
+            return
+        }
+
         val validation = AuthFormValidator.validate(current.email, current.password)
         if (!validation.isValid) {
             _uiState.update {
@@ -77,31 +98,51 @@ class LoginViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, apiError = null, serverFieldErrors = emptyMap()) }
-            when (val result = authRepository.signIn(current.email.trim(), current.password)) {
-                is AppResult.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false, password = "") }
-                }
-                is AppResult.Error -> {
-                    val fieldErrors = (result.error as? ApiError.Validation)?.fieldErrors.orEmpty()
-                    _uiState.update {
-                        it.copy(
-                            isSubmitting = false,
-                            apiError = result.error,
-                            serverFieldErrors = fieldErrors,
-                        )
+        if (!networkMonitor.isCurrentlyConnected()) {
+            _uiState.update {
+                it.copy(
+                    isOffline = true,
+                    apiError = ApiError.NetworkUnavailable(),
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(isSubmitting = true, apiError = null, serverFieldErrors = emptyMap()) }
+        activeSignInJob = viewModelScope.launch {
+            try {
+                when (val result = authRepository.signIn(current.email.trim(), current.password)) {
+                    is AppResult.Success -> {
+                        _uiState.update { it.copy(isSubmitting = false, password = "") }
+                    }
+                    is AppResult.Error -> {
+                        val fieldErrors = (result.error as? ApiError.Validation)?.fieldErrors.orEmpty()
+                        _uiState.update {
+                            it.copy(
+                                isSubmitting = false,
+                                apiError = result.error,
+                                serverFieldErrors = fieldErrors,
+                            )
+                        }
                     }
                 }
+            } finally {
+                _uiState.update { if (it.isSubmitting) it.copy(isSubmitting = false) else it }
             }
         }
     }
 
     fun onEnterPrototypeMode() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, apiError = null) }
-            authRepository.enterPrototypeInspectionSession()
-            _uiState.update { it.copy(isSubmitting = false) }
+        if (_uiState.value.isSubmitting || activeSignInJob?.isActive == true) {
+            return
+        }
+        _uiState.update { it.copy(isSubmitting = true, apiError = null) }
+        activeSignInJob = viewModelScope.launch {
+            try {
+                authRepository.enterPrototypeInspectionSession()
+            } finally {
+                _uiState.update { it.copy(isSubmitting = false) }
+            }
         }
     }
 }

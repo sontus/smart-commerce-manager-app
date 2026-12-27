@@ -175,12 +175,13 @@ class SafeApiExecutor @Inject constructor(
     suspend fun <T> execute(
         isCriticalMutation: Boolean = false,
         idempotencyKey: String? = null,
+        emitSessionExpiryOn401: Boolean = true,
         block: suspend () -> T,
     ): AppResult<T> {
         return try {
             AppResult.Success(block())
         } catch (t: Throwable) {
-            if (t is HttpException && t.code() == 401) {
+            if (emitSessionExpiryOn401 && t is HttpException && t.code() == 401) {
                 sessionExpiryBus.emitExpired()
             }
             AppResult.Error(

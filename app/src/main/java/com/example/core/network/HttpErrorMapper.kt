@@ -35,6 +35,7 @@ class HttpErrorMapper @Inject constructor(
         idempotencyKey: String? = null,
     ): ApiError = when (throwable) {
         is BackendNotConfiguredException -> ApiError.BackendNotConfigured(throwable.message)
+        is NoConnectivityException -> ApiError.NetworkUnavailable(throwable.message)
         is HttpException -> mapHttpStatus(
             code = throwable.code(),
             errorBody = runCatching { throwable.response()?.errorBody()?.string() }.getOrNull(),

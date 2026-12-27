@@ -7,6 +7,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
@@ -145,5 +146,87 @@ class NetworkLayerTest {
         assertFalse(
             SafeLoggingInterceptor.sanitizeForLog("""{"password":"secret123"}""").contains("secret123"),
         )
+    }
+
+    @Test
+    fun `public login headers strip stale bearer token and tenant headers`() {
+        val fakeStorage = object : SecureTokenStorage {
+            override val hasTokenFlow: Flow<Boolean> = flowOf(true)
+            override suspend fun saveToken(token: String) = Unit
+            override suspend fun getToken(): String = "stale_token"
+            override fun getTokenBlocking(): String = "stale_token"
+            override suspend fun clearToken() = Unit
+        }
+        val tenantContext = TenantContextProvider().apply {
+            updateTenant(businessId = "stale_biz", branchId = "stale_branch")
+        }
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor(StandardHeadersInterceptor(tenantContext))
+            .addInterceptor(SanctumAuthInterceptor(fakeStorage))
+            .addInterceptor(TenantContextInterceptor(tenantContext))
+            .build()
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":{}}"""))
+
+        val request = Request.Builder()
+            .url(server.url("/api/v1/login"))
+            .header(ApiHeaders.SKIP_AUTH, "true")
+            .header(ApiHeaders.SKIP_TENANT, "true")
+            .build()
+
+        client.newCall(request).execute()
+        val recorded = server.takeRequest()
+        assertEquals(null, recorded.getHeader(ApiHeaders.AUTHORIZATION))
+        assertEquals(null, recorded.getHeader(ApiHeaders.BUSINESS_ID))
+        assertEquals(null, recorded.getHeader(ApiHeaders.BRANCH_ID))
+        assertEquals(null, recorded.getHeader(ApiHeaders.SKIP_AUTH))
+        assertEquals(null, recorded.getHeader(ApiHeaders.SKIP_TENANT))
+    }
+
+    @Test
+    fun `offline connectivity interceptor fails fast and maps to NetworkUnavailable even for critical writes`() {
+        val offlineMonitor = object : NetworkMonitor {
+            override val isOnline = kotlinx.coroutines.flow.MutableStateFlow(false)
+            override fun isCurrentlyConnected(): Boolean = false
+        }
+        val client = OkHttpClient.Builder()
+            .addInterceptor(NetworkConnectivityInterceptor(offlineMonitor))
+            .build()
+
+        val request = Request.Builder().url(server.url("/api/v1/pos/checkout")).build()
+        val caught = runCatching { client.newCall(request).execute() }.exceptionOrNull()
+        assertTrue(caught is NoConnectivityException)
+
+        val mapped = errorMapper.mapThrowable(caught!!, isCriticalMutation = true, idempotencyKey = "k1")
+        assertTrue(mapped is ApiError.NetworkUnavailable)
+    }
+
+    @Test
+    fun `safe api executor emits session expiry on protected 401 but suppresses it during login 401`() = kotlinx.coroutines.runBlocking {
+        val expiryBus = com.example.core.security.SessionExpiryBus()
+        val executor = SafeApiExecutor(errorMapper, expiryBus)
+        val events = mutableListOf<com.example.core.security.SessionEvent>()
+        val collector = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            expiryBus.events.collect { events += it }
+        }
+
+        val http401 = retrofit2.HttpException(
+            retrofit2.Response.error<Any>(
+                401,
+                okhttp3.ResponseBody.create(null, """{"message":"Unauthenticated."}"""),
+            ),
+        )
+
+        // Login 401 should NOT emit SessionExpired
+        val loginRes = executor.execute<Unit>(emitSessionExpiryOn401 = false) { throw http401 }
+        assertTrue(loginRes is com.example.core.common.AppResult.Error)
+        assertTrue((loginRes as com.example.core.common.AppResult.Error).error is ApiError.Unauthorized)
+        assertEquals(0, events.size)
+
+        // Protected endpoint 401 MUST emit SessionExpired
+        executor.execute<Unit>(emitSessionExpiryOn401 = true) { throw http401 }
+        assertEquals(1, events.size)
+        collector.cancel()
     }
 }

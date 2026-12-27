@@ -237,6 +237,13 @@ fun LoginScreen(
                     }
                 }
 
+                if (uiState.isOffline) {
+                    ScmErrorBanner(
+                        error = ApiError.NetworkUnavailable(),
+                        modifier = Modifier.testTag("login_offline_banner"),
+                    )
+                }
+
                 if (sessionExpiredNotice) {
                     ScmErrorBanner(
                         error = ApiError.Unauthorized(stringResource(R.string.auth_session_expired_banner)),
